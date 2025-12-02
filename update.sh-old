@@ -1,0 +1,124 @@
+#!/bin/bash
+
+set -e
+
+echo "🚀 Deploying Lumen App + Frontend to DEV Environment..."
+
+# -------------------------------
+# Variables
+# -------------------------------
+VERSION=${1:-$(date +%Y%m%d-%H%M%S)}
+BACKEND_IMAGE_NAME="lumen-app-dev:$VERSION"
+FRONTEND_IMAGE_NAME="lumen-frontend-dev:$VERSION"
+BACKEND_IMAGE_TAR="lumen-app.tar"
+FRONTEND_IMAGE_TAR="lumen-frontend.tar"
+
+VPS_USER="mightymig"
+VPS_IP="103.103.23.210"
+APP_PORT="5000"
+FRONTEND_PORT="3000"
+
+# -------------------------------
+# Load env vars from .env.dev (for backend)
+# -------------------------------
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
+ENV_FILE="$SCRIPT_DIR/.env.dev"
+
+ENV_FLAGS=""
+if [ -f "$ENV_FILE" ]; then
+    echo "✅ Loading $ENV_FILE..."
+    while IFS='=' read -r key value; do
+        [[ -z "$key" || "$key" == \#* ]] && continue
+        key=$(echo "$key" | xargs)
+        value=$(echo "$value" | sed 's/^ *//; s/ *$//' | sed 's/"/\\"/g')
+        ENV_FLAGS+=" -e ${key}=\"${value}\""
+    done < <(grep -v '^#' "$ENV_FILE" | grep '=')
+else
+    echo "❌ File $ENV_FILE not found!"
+    exit 1
+fi
+
+# -------------------------------
+# Build Backend Docker Image
+# -------------------------------
+echo "🔧 Building Backend image: $BACKEND_IMAGE_NAME..."
+docker build --platform linux/amd64 -t "$BACKEND_IMAGE_NAME" -f Dockerfile ./ims
+
+# -------------------------------
+# Build Frontend Docker Image
+# -------------------------------
+echo "⚙️  Building Frontend image: $FRONTEND_IMAGE_NAME..."
+docker build --platform linux/amd64 -t "$FRONTEND_IMAGE_NAME" -f ims-fe/Dockerfile ./ims-fe
+
+# -------------------------------
+# Save Images Locally
+# -------------------------------
+echo "📦 Saving Docker images..."
+docker save -o "$BACKEND_IMAGE_TAR" "$BACKEND_IMAGE_NAME"
+docker save -o "$FRONTEND_IMAGE_TAR" "$FRONTEND_IMAGE_NAME"
+
+# -------------------------------
+# Send to VPS
+# -------------------------------
+echo "📤 Sending images to VPS..."
+scp "$BACKEND_IMAGE_TAR" "$FRONTEND_IMAGE_TAR" "$VPS_USER@$VPS_IP:~"
+
+# -------------------------------
+# Deploy on VPS
+# -------------------------------
+echo "🚢 Running on VPS $VPS_IP..."
+ssh "$VPS_USER@$VPS_IP" bash <<EOF
+  set -e
+
+  echo "📥 Loading backend image..."
+  docker load -i ~/$BACKEND_IMAGE_TAR
+
+  echo "📥 Loading frontend image..."
+  docker load -i ~/$FRONTEND_IMAGE_TAR
+
+  echo "🧹 Removing tarballs..."
+  rm -f ~/$BACKEND_IMAGE_TAR ~/$FRONTEND_IMAGE_TAR
+
+  echo "🛑 Stopping existing containers..."
+  docker stop lumen-app-dev 2>/dev/null || true
+  docker stop lumen-frontend-dev 2>/dev/null || true
+  docker rm lumen-app-dev 2>/dev/null || true
+  docker rm lumen-frontend-dev 2>/dev/null || true
+
+  echo "🚀 Starting Backend container..."
+  docker run -d \
+    --name lumen-app-dev \
+    -p $APP_PORT:8000 \
+    --restart unless-stopped \
+    --network lumen_network \
+    $ENV_FLAGS \
+    $BACKEND_IMAGE_NAME
+
+  echo "🚀 Starting Frontend container..."
+  docker run -d \
+    --name lumen-frontend-dev \
+    -p $FRONTEND_PORT:3000 \
+    --restart unless-stopped \
+    --network lumen_network \
+    -e NEXT_PUBLIC_BACKEND_URL=http://localhost:8000 \
+    -e INTERNAL_API_BASE=http://app:8000 \
+    -e NEXT_PUBLIC_G_RECAPTCHA_CID=6LexeX0hAAAAADBTT417v4B7pFbxdaGod1Ci3VkL \
+    -e NEXT_PUBLIC_ANALYTICS=G-Z3QKTGMWS5 \
+    $FRONTEND_IMAGE_NAME
+
+  echo "⏳ Waiting for health check (optional)..."
+  sleep 5
+  curl -f http://localhost:$APP_PORT/health-check || echo "⚠️ Backend Health check failed (maybe not implemented)"
+EOF
+
+# -------------------------------
+# Cleanup local tarballs
+# -------------------------------
+echo "🧹 Deleting local image tarballs..."
+rm -f "$BACKEND_IMAGE_TAR" "$FRONTEND_IMAGE_TAR"
+
+# -------------------------------
+# All Done!
+# -------------------------------
+echo "✅ Backend running at:  http://$VPS_IP:$APP_PORT"
+echo "✅ Frontend running at: http://$VPS_IP:$FRONTEND_PORT"

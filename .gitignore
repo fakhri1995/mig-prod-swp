@@ -1,0 +1,4 @@
+# Ignore tarball / artifact
+*.tar
+*.tar.gz
+*.tgz

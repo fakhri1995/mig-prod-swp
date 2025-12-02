@@ -1,0 +1,97 @@
+#!/bin/bash
+
+set -e
+
+echo "🚀 Deploying Lumen App to DEV Environment..."
+
+# -------------------------------
+# Variables
+# -------------------------------
+VERSION=${1:-$(date +%Y%m%d-%H%M%S)}
+IMAGE_NAME="lumen-app-dev:$VERSION"
+IMAGE_TAR="lumen-app.tar"
+VPS_USER="mightymig"
+VPS_IP="103.103.23.210"
+APP_PORT="5000"
+
+# -------------------------------
+# Load & Convert .env.dev to `-e VAR="..."` flags
+# -------------------------------
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
+ENV_FILE="$SCRIPT_DIR/.env.dev"
+
+ENV_FLAGS=""
+if [ -f "$ENV_FILE" ]; then
+    echo "✅ Loading $ENV_FILE..."
+    set -o allexport
+    source "$ENV_FILE"
+    set +o allexport
+
+    while IFS='=' read -r key value; do
+        [[ -z "$key" || "$key" == \#* ]] && continue
+        key=$(echo "$key" | xargs)
+        value=$(echo "$value" | sed 's/^ *//; s/ *$//' | sed 's/"/\\"/g')
+        ENV_FLAGS+=" -e ${key}=\"${value}\""
+    done < <(grep -v '^#' "$ENV_FILE" | grep '=')
+else
+    echo "❌ File $ENV_FILE not found!"
+    exit 1
+fi
+
+# -------------------------------
+# Build Docker image
+# -------------------------------
+echo "🔧 Building image: $IMAGE_NAME..."
+docker build --platform linux/amd64 -t "$IMAGE_NAME" -f Dockerfile .
+
+# -------------------------------
+# Save & Copy to VPS
+# -------------------------------
+echo "📦 Saving image to tarball..."
+docker save -o "$IMAGE_TAR" "$IMAGE_NAME"
+
+echo "📤 Copying image to VPS via SCP..."
+scp "$IMAGE_TAR" "$VPS_USER@$VPS_IP:~/$IMAGE_TAR"
+
+# -------------------------------
+# SSH into VPS and run container
+# -------------------------------
+echo "🚢 Deploying on VPS..."
+
+ssh "$VPS_USER@$VPS_IP" bash <<EOF
+  echo "📥 Loading Docker image..."
+  docker load -i ~/$IMAGE_TAR
+
+  echo "🧹 Cleaning up tarball..."
+  rm -f ~/$IMAGE_TAR
+
+  echo "🛑 Replacing old container..."
+  docker stop lumen-app-dev 2>/dev/null || true
+  docker rm lumen-app-dev 2>/dev/null || true
+
+  echo "🚀 Running new container..."
+  docker run -d \
+    --name lumen-app-dev \
+    -p $APP_PORT:8000 \
+    --restart unless-stopped \
+    --network lumen_network \
+    $ENV_FLAGS \
+    $IMAGE_NAME
+
+  echo "🕵️ Health check..."
+  sleep 5
+  curl -f http://localhost:$APP_PORT/health-check || echo "⚠️ Health check failed"
+EOF
+
+# -------------------------------
+# Cleanup local tarball
+# -------------------------------
+echo "🧹 Deleting local image tarball..."
+rm -f "$IMAGE_TAR"
+
+# -------------------------------
+# Done!
+# -------------------------------
+echo "✅ Deployed to http://$VPS_IP:$APP_PORT"
+echo "🔎 ssh $VPS_USER@$VPS_IP 'docker logs lumen-app-dev'"
+echo "🔍 curl http://$VPS_IP:$APP_PORT/health-check"

@@ -1,0 +1,7 @@
+.ctaButton {
+  background-color: #188e4d;
+  &:hover,
+  &:focus {
+    @apply text-black border-black;
+  }
+}
