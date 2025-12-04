@@ -164,8 +164,12 @@ export const AttendanceStaffCheckInDrawer: FC<
         {
           evidence: uploadedEvidencePicture,
           geo_loc: locationDisplayName || "",
-          lat: position?.coords.latitude.toString(),
-          long: position?.coords.longitude.toString(),
+          lat: displayLocation
+            ? coordinateSave?.lat.toString()
+            : position?.coords.latitude.toString(),
+          long: displayLocation
+            ? coordinateSave?.lng.toString()
+            : position?.coords.longitude.toString(),
           wfo: value?.work_from === "WFO" ? 1 : 0,
           company_id: value?.subcompany,
         },
