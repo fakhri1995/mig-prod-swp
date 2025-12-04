@@ -48,11 +48,14 @@ export const AttendanceStaffCheckInDrawer: FC<
   const [placement, setPlacement] = useState(null);
   const { position, isPermissionBlocked } = useGeolocationAPI();
   const [dataListCompany, setDataListCompany] = useState(null);
-
+    const [coordinateSave,setCoordinateSave] = useState({
+    lat:-6.22924916411301,
+    lng:106.8536039863731
+  })
   /** Field: Lokasi saat ini */
   const { data: locationDisplayName, isLoading: locationDisplayNameLoading } =
     useNominatimReverseGeocode(position);
-
+    const [displayLocation,setDisplayLocation] = useState(null)
   const [uploadPictureLoading, setUploadPictureLoading] = useState(false);
 
   /** Uploaded file object. Wrapped as RcFile. Used as payload. */
@@ -64,7 +67,7 @@ export const AttendanceStaffCheckInDrawer: FC<
   const [isPreviewEvidencePicture, setIsPreviewEvidencePicutre] =
     useState(false);
 
-  /** Either empty string or long long string (base64) from a file (`uploadedEvidencePicture`). */
+  /** Either empty string or long long string (base64) from a file (uploadedEvidencePicture). */
   const [previewEvidencePictureData, setPreviewEvidencePictureData] =
     useState("");
 
@@ -102,9 +105,9 @@ export const AttendanceStaffCheckInDrawer: FC<
 
   // const fetchData = async () => {
   //   fetch(
-  //     `${process.env.NEXT_PUBLIC_BACKEND_URL}/getLocationsSubCompany?company_id=${idCompany}`,
+  //     ${process.env.NEXT_PUBLIC_BACKEND_URL}/getLocationsSubCompany?company_id=${idCompany},
   //     {
-  //       method: `GET`,
+  //       method: GET,
   //       headers: {
   //         Authorization: JSON.parse(token),
   //       },
@@ -249,6 +252,39 @@ export const AttendanceStaffCheckInDrawer: FC<
     setPlacement(value);
     setPlacementDisable(false);
   };
+
+  function getDistanceKm(
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number
+  ): number {
+    const R = 6371; // Radius bumi dalam KM
+
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
+
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * (Math.PI / 180)) *
+      Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return R * c; // hasil KM
+  }
+
+  useEffect(() => {
+    if (!position) return; // biar nggak jalan kalau position masih null
+    const jarak = getDistanceKm(coordinateSave.lat, coordinateSave.lng, position.coords.latitude, position.coords.longitude);
+    // console.log('jarak ', jarak)
+    if (jarak < 1) {
+      setDisplayLocation("Mitramas Infosys Global")
+    }
+  }, [position]);
+
 
   useEffect(() => {
     if (visible && isPermissionBlocked) {
