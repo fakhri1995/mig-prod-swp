@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Step 1: Copy only dependency files
 COPY package*.json ./
-RUN npm install --legacy-peer-deps
+RUN npm install --force
 
 # Step 3: Copy all source
 COPY . .

@@ -94,6 +94,9 @@ import {
   SIDEBAR_USER_GUEST,
   SIDEBAR_USER_REQUESTER,
   SIDEBAR_WORKDAY,
+  SIDEBAR_CHARGE_CODE,
+  SIDEBAR_SERVICE_AGREEMENT,
+  SIDEBAR_CLIENT_REQUEST
 } from "lib/features";
 
 import CmsNavIcon from "assets/vectors/icon-cms-nav.svg";
@@ -305,17 +308,31 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
               </Link>
             </Menu.Item>
           )} */}
-          {/* {hasPermission(SIDEBAR_WORKDAY) && (
+          {hasPermission(SIDEBAR_CHARGE_CODE) && (
             <Menu.Item key="chargecodes" className="text-mono50">
               <Link href="/company/chargecode" legacyBehavior>
                 <p>Company Code</p>
               </Link>
             </Menu.Item>
-          )} */}
-          {/* {hasPermission(SIDEBAR_WORKDAY) && (
+          )}
+          {hasPermission(SIDEBAR_SERVICE_AGREEMENT) && (
             <Menu.Item key="serviceagreement" className="text-mono50">
               <Link href="/company/serviceagreement" legacyBehavior>
                 <p>Service Agreement</p>
+              </Link>
+            </Menu.Item>
+          )}
+          {hasPermission(SIDEBAR_CLIENT_REQUEST) && (
+            <Menu.Item key="clientrequest" className="text-mono50">
+              <Link href="/company/clientrequest" legacyBehavior>
+                <p>Client Request</p>
+              </Link>
+            </Menu.Item>
+          )}
+          {/* {hasPermission(SIDEBAR_WORKDAY) && (
+            <Menu.Item key="talentmapping" className="text-mono50">
+              <Link href="/company/talentmapping" legacyBehavior>
+                <p>Talent Mapping</p>
               </Link>
             </Menu.Item>
           )} */}
@@ -413,13 +430,13 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
               </Link>
             </Menu.Item>
           )}
-          {/* {hasPermission(SIDEBAR_ATTENDANCE_VERIFICATION) && (
+          {hasPermission(SIDEBAR_ATTENDANCE_VERIFICATION) && (
             <Menu.Item key="attendance/verification" className="text-mono50">
               <Link href="/attendance/verification" legacyBehavior>
                 <p>Verification</p>
               </Link>
             </Menu.Item>
-          )} */}
+          )}
           {/* {hasPermission(EMPLOYEE_LEAVE_QUOTAS_GET) && (
             <Menu.Item key="attendance/report" className="text-mono50">
               <Link href="/attendance/report" legacyBehavior>

@@ -22,7 +22,7 @@ const DrawerCompanyAddChargeCode = ({
   isAllowedToAddChargeCodeCompany,
   setLoadingCreate,
   loadingCreate,
-  setIsRefresh,
+  getData,
 }) => {
   /**
    * Dependencies
@@ -77,6 +77,7 @@ const DrawerCompanyAddChargeCode = ({
       work_day_type: null,
     });
     instanceForm.resetFields();
+    setAttendanceCodes([]);
     setChargeCodes([]);
   };
 
@@ -110,6 +111,7 @@ const DrawerCompanyAddChargeCode = ({
       };
       // console.log('Json stringify ', JSON.stringify(payload))
       setLoadingCreate(true);
+      // url company code : addCompanyCodes
       fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/addCompanyCodes`, {
         method: "POST",
         headers: {
@@ -122,10 +124,10 @@ const DrawerCompanyAddChargeCode = ({
         .then((response2) => {
           setLoadingCreate(false);
           if (response2.status == 200) {
-            setIsRefresh(1);
+            getData();
             cancelClick();
             notification.success({
-              message: `Attendance & Charge code for ${dataCompany.name} successfully added`,
+              message: `Charge code for ${dataCompany.name} successfully added`,
               duration: 3,
               // onClose: () => {
               //   rt.push("/company/workdayschedule/");
@@ -133,7 +135,8 @@ const DrawerCompanyAddChargeCode = ({
             });
           } else {
             notification.error({
-              message: `Attendance & Charge code has failed.`,
+              message:
+                `Charge code has failed.` + response2.message,
               duration: 3,
             });
           }
@@ -141,7 +144,7 @@ const DrawerCompanyAddChargeCode = ({
         .catch((err) => {
           setLoadingCreate(false);
           notification.error({
-            message: `Attendance & Charge code has failed. ${err.response}`,
+            message: `Charge code has failed. ${err.response}`,
             duration: 3,
           });
         });
@@ -213,6 +216,12 @@ const DrawerCompanyAddChargeCode = ({
     setChargeCodes(newData);
   };
 
+  const handleChangeColorAttendance = (index, value) => {
+    const newData = [...attendanceCodes];
+    newData[index].color = value;
+    setAttendanceCodes(newData);
+  };
+
   const cancelClick = () => {
     clearData();
     onvisible(false);
@@ -264,6 +273,7 @@ const DrawerCompanyAddChargeCode = ({
       {
         name: "",
         description: "",
+        color: null,
         perlu_verifikasi: false,
         hari_masuk: 0,
         hari_penggajian: 0,
@@ -358,7 +368,7 @@ const DrawerCompanyAddChargeCode = ({
                 </Select>
               </div>
             </Form.Item>
-            <div className={"flex border-b"}>
+            {/* <div className={"flex border-b"}>
               <div
                 onClick={() => setActiveTab("attendance")}
                 className={`hover:cursor-pointer w-1/2 flex justify-center pb-1.5 ${
@@ -395,7 +405,7 @@ const DrawerCompanyAddChargeCode = ({
                   Charge Code
                 </p>
               </div>
-            </div>
+            </div> */}
             {activeTab == "charge_code" ? (
               <div className={"mt-4"}>
                 {chargeCodes.map((item, index) => (
@@ -435,6 +445,12 @@ const DrawerCompanyAddChargeCode = ({
                         label="Charge Code Color"
                         name={"charge_code_color"}
                         className="w-full"
+                        rules={[
+                          {
+                            required: true,
+                            message: "Charge Code Color is required",
+                          },
+                        ]}
                       >
                         <div>
                           <Input
@@ -522,43 +538,52 @@ const DrawerCompanyAddChargeCode = ({
                         "text-xs/5 font-bold font-inter text-mono30 mb-4"
                       }
                     >
-                      Attendance Code {index + 1}
+                      Charge Code {index + 1}
                     </p>
                     <Form layout="vertical" form={instanceForm}>
                       <Form.Item
-                        label="Attendance Code Name"
+                        label="Charge Code Name"
                         name={"attendance_code_name"}
                         rules={[
                           {
                             required: true,
-                            message: "Attendance Code Name is required",
+                            message: "Charge Code Name is required",
                           },
                         ]}
                         className="w-full"
                       >
                         <div>
-                          <Select
-                            showSearch
-                            optionFilterProp="children"
-                            placeholder="Select Company"
-                            filterOption={(input, option) =>
-                              (option?.children ?? "")
-                                .toLowerCase()
-                                .includes(input.toLowerCase())
+                          <Input
+                            className={"w-full"}
+                            placeholder="ex : MIGHTY"
+                            name={"attendance_code_name"}
+                            value={item.name}
+                            onChange={(e) =>
+                              handleChangeAttendanceName(index, e.target.value)
                             }
-                            loading={loadingGetCompany}
-                            style={{ width: `100%` }}
-                            value={item?.name}
-                            onChange={(value) => {
-                              handleChangeAttendanceName(index, value);
-                            }}
-                          >
-                            {attendanceCodeList?.map((code) => (
-                              <Select.Option key={code.id} value={code.name}>
-                                {code.name}
-                              </Select.Option>
-                            ))}
-                          </Select>
+                          />
+                        </div>
+                      </Form.Item>
+                      <Form.Item
+                        label="Charge Code Color"
+                        name={"attendance_code_color"}
+                        className="w-full"
+                        rules={[
+                          {
+                            required: true,
+                            message: "Attendance Color is required",
+                          },
+                        ]}
+                      >
+                        <div>
+                          <Input
+                            type="color"
+                            style={{ width: 80 }}
+                            value={item?.color}
+                            onChange={(e) =>
+                              handleChangeColorAttendance(index, e.target.value)
+                            }
+                          />
                         </div>
                       </Form.Item>
                       <Form.Item
@@ -701,7 +726,7 @@ const DrawerCompanyAddChargeCode = ({
                   icon={<PlusCircleOutlined />}
                   onClick={handleAddAttendance}
                 >
-                  Add More Attendance Code
+                  Add More Charge Code
                 </Button>
               </div>
             )}

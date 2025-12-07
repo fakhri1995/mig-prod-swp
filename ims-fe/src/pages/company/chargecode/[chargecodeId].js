@@ -11,8 +11,6 @@ import { useRouter } from "next/router";
 import QueryString from "qs";
 import { useEffect, useMemo, useState } from "react";
 
-import ModalAttendanceCode from "components/modal/company/modalAttendanceCode";
-
 // import enUS from 'antd/es/calendar/locale/en_US';
 import { useAccessControl } from "contexts/access-control";
 
@@ -146,6 +144,7 @@ const ChargeCodeDetail = ({
   const [showEditDrawerAttendance, setShowEditDrawerAttendance] =
     useState(false);
   const [dataAttendanceCode, setDataAttendanceCode] = useState(null);
+  const [editChargeCode, setEditChargeCode] = useState(null);
   const [activeTab, setActiveTab] = useState("attendance_code");
   const columnChargeCode = [
     {
@@ -173,17 +172,14 @@ const ChargeCodeDetail = ({
             <Tag
               color={`${record?.color}1A`}
               style={{
-                color: "#800080", // ungu tua untuk teks
+                color: `${record?.color}`, // ungu tua untuk teks
                 borderRadius: "20px",
                 fontWeight: 600,
                 border: "none",
                 padding: "2px 10px",
               }}
             >
-              <p
-                className={`text-[${record?.color}] bg-[#165BB61A
-]`}
-              >
+              <p className={`text-[${record?.color}]`}>
                 {record.name ? record.name : ""}
               </p>
             </Tag>
@@ -249,7 +245,7 @@ const ChargeCodeDetail = ({
       },
     },
     {
-      title: "Attendance Code",
+      title: "Charge Code",
       key: "name",
       dataIndex: "name",
       sorter: true,
@@ -257,33 +253,16 @@ const ChargeCodeDetail = ({
         return {
           children: (
             <Tag
-              color={`${
-                record?.name == "Present"
-                  ? "#35763B1A"
-                  : record?.name == "Overtime"
-                  ? "#00589F1A"
-                  : record?.name == "Paid Leave"
-                  ? "#F5851E1A"
-                  : "#F5851E1A"
-              }`}
+              color={`${record?.color}1A`}
               style={{
+                color: `${record?.color}`, // ungu tua untuk teks
                 borderRadius: "20px",
                 fontWeight: 600,
                 border: "none",
                 padding: "2px 10px",
               }}
             >
-              <p
-                className={`${
-                  record?.name == "Present"
-                    ? "text-primary100"
-                    : record?.name == "Overtime"
-                    ? "text-[#00589F]"
-                    : record?.name == "Paid Leave"
-                    ? "text-[#F5851E]"
-                    : "text-[#BF4A40]"
-                }`}
-              >
+              <p className={`text-[${record?.color}]`}>
                 {record.name ? record.name : ""}
               </p>
             </Tag>
@@ -438,7 +417,7 @@ const ChargeCodeDetail = ({
   pathTitleArr.splice(1, 1, "Detail Company");
   const breadcrumbValues = useMemo(() => {
     const pageBreadcrumbValue = [
-      { name: "Attendance & Charge Code", hrefValue: "/company/chargecode" },
+      { name: "Charge Code", hrefValue: "/company/chargecode" },
       { name: "Manage Charge Code" },
     ];
 
@@ -467,6 +446,7 @@ const ChargeCodeDetail = ({
 
   const handleEdit = (record) => {
     setIdEdit(record.id);
+    setEditChargeCode(record);
     setShowDrawerEdit(true);
   };
 
@@ -581,7 +561,8 @@ const ChargeCodeDetail = ({
         if (res2.success) {
           setLoadingDelete(false);
           setModalDelete(false);
-          setIsRefresh(1);
+          // setIsRefresh(1);
+          fetchDataDetail();
           notification["success"]({
             message: `${active?.name} Charge Code successfully deleted`,
             duration: 3,
@@ -614,9 +595,9 @@ const ChargeCodeDetail = ({
         if (res2.success) {
           setLoadingDelete(false);
           setModalDeleteAttendance(false);
-          setIsRefresh(1);
+          fetchDataDetailAttendance();
           notification["success"]({
-            message: `${activeAttendance?.name} Attendance Code successfully deleted`,
+            message: `${activeAttendance?.name} Charge Code successfully deleted`,
             duration: 3,
           });
         } else if (!res2.success) {
@@ -660,7 +641,7 @@ const ChargeCodeDetail = ({
                         flex-nowrap w-full md:w-fit"
               icon={<PlusIconSvg size={16} color="#FFFFFF" />}
             >
-              Create Attendance Code
+              Create Charge Code
             </Button>
           )}
           {activeTab == "charge_code" && isAllowedToAddChargeCodes && (
@@ -677,42 +658,7 @@ const ChargeCodeDetail = ({
             </Button>
           )}
         </div>
-        <div className={"my-4 px-4 border-b flex"}>
-          <div
-            onClick={() => setActiveTab("attendance_code")}
-            className={`hover:cursor-pointer flex pb-2 justify-center px-6 ${
-              activeTab == "attendance_code"
-                ? "border-b-2 border-primary100"
-                : ""
-            }`}
-          >
-            <p
-              className={`text-sm/6 font-inter ${
-                activeTab == "attendance_code"
-                  ? "font-bold text-primary100"
-                  : "text-[#808080] font-normal"
-              }`}
-            >
-              Attendance Code
-            </p>
-          </div>
-          <div
-            onClick={() => setActiveTab("charge_code")}
-            className={`hover:cursor-pointer pb-2 flex justify-center px-6 ${
-              activeTab == "charge_code" ? "border-b-2 border-primary100" : ""
-            }`}
-          >
-            <p
-              className={`text-sm/6 font-inter ${
-                activeTab == "charge_code"
-                  ? "font-bold text-primary100"
-                  : "text-[#808080] font-normal"
-              }`}
-            >
-              Charge Code
-            </p>
-          </div>
-        </div>
+       
         <div className="flex flex-col gap-4 md:flex-row md:justify-between w-full px-4 md:items-center mb-4 border-b pb-3">
           <div className="w-full md:w-full">
             <Input
@@ -856,7 +802,9 @@ const ChargeCodeDetail = ({
         />
 
         <DrawerEditChargeCode
+          getData={fetchDataDetail}
           visible={showDrawerEdit}
+          data={editChargeCode}
           onvisible={setShowDrawerEdit}
           initProps={initProps}
           isAllowedToAddCompany={isAllowedToUpdateChargeCodes}
@@ -867,6 +815,7 @@ const ChargeCodeDetail = ({
           id={idEdit}
         />
         <DrawerEditAttendanceCode
+          getData={fetchDataDetailAttendance}
           visible={showEditDrawerAttendance}
           onvisible={setShowEditDrawerAttendance}
           initProps={initProps}
@@ -894,7 +843,7 @@ const ChargeCodeDetail = ({
                   "font-medium text-sm leading-6 text-[#4D4D4D] font-inter"
                 }
               >
-                Delete Attendance Code?
+                Delete Charge Code?
               </p>
             </div>
           }
@@ -948,7 +897,7 @@ const ChargeCodeDetail = ({
           destroyOnClose={true}
         >
           <p className={"text-[#4D4D4D] "}>
-            Are you sure you want to delete attendance code name{" "}
+            Are you sure you want to delete charge code name{" "}
             <span className={"font-bold"}>{activeAttendance?.name}</span>?
           </p>
         </Modal>
