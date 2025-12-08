@@ -95,4 +95,8 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     {
         return $this->hasMany(Schedule::class);
     }
+    public function clientRequestsAsPIC()
+{
+    return $this->hasMany(ClientRequest::class, 'internal_pic_id');
+}
 }

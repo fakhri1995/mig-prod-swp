@@ -92,7 +92,9 @@ $router->group(['middleware' => 'auth'], function ($router) {
     //Agent Routes
     $router->get('/getAgentDetail', 'UserController@getAgentDetail');
     $router->get('/getAgentList', 'UserController@getAgentList');
+    $router->get('/getAgentEmployeeList', 'UserController@getAgentEmployeeList');
     $router->post('/addAgentMember', 'UserController@addAgentMember');
+     $router->post('/addConnectAgent', 'UserController@addConnectAgent');
     $router->post('/updateAgentDetail', 'UserController@updateAgentDetail');
     $router->put('/changeAgentPassword', 'UserController@changeAgentPassword');
     $router->put('/agentActivation', 'UserController@agentActivation');
@@ -263,7 +265,7 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->get('/getLeavesCount','LeaveController@getLeavesCount');
     $router->post('/addLeaveDocument','LeaveController@addLeaveDocument');
     $router->post('/addLeaveApproval','LeaveController@addLeaveApproval');
-    
+
     //Overtime Routes
     $router->get('/getOvertimeStatistics','OvertimeController@getOvertimeStatistics');
     $router->get('/getOvertimeStatuses','OvertimeController@getOvertimeStatuses');
@@ -435,7 +437,16 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->delete('/deleteAttendanceForm', 'AttendanceController@deleteAttendanceForm');
     $router->delete('/removeUserAttendanceForm', 'AttendanceController@removeUserAttendanceForm');
 
+
+    //Attendance Verification
+    $router->get('/getAttendanceVerifications', 'AttendanceVerificationController@getAttendanceVerifications');
+    $router->get('/getAttendanceHistoryVerifications', 'AttendanceVerificationController@getAttendanceHistoryVerifications');
+    $router->put('/approveAttendanceVerification', 'AttendanceVerificationController@approveAttendanceVerification');
+    $router->put('/rejectAttendanceVerification', 'AttendanceVerificationController@rejectAttendanceVerification');
+    $router->put('/updateVerificationAttendance', 'AttendanceVerificationController@updateVerificationAttendance');
+
     //Activity Routes
+    $router->get('/getAttendanceStatusVerifications', 'AttendanceController@getAttendanceStatusVerifications');
     $router->get('/getAttendanceActivities', 'AttendanceController@getAttendanceActivities');
     $router->get('/getAttendanceActivitiesAdmin', 'AttendanceController@getAttendanceActivitiesAdmin');
     // $router->get('/getAttendanceActivity', 'AttendanceController@getAttendanceActivity');
@@ -498,6 +509,55 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->put('/updateAttendanceProjectStatus', 'AttendanceController@updateAttendanceProjectStatus');
     $router->delete('/deleteAttendanceProjectStatus', 'AttendanceController@deleteAttendanceProjectStatus');
 
+    //service Agreement Routes
+    $router->get('/getAllServiceStatus', 'ServiceAgreementController@getAllServiceStatus');
+    $router->get('/getAllServiceType', 'ServiceAgreementController@getAllServiceType');
+    $router->get('/getAllPricingScheme', 'ServiceAgreementController@getAllPricingScheme');
+    $router->get('/getAttendanceCodesByCompany', 'ServiceAgreementController@getAttendanceCodesByCompany');
+    $router->get('/getServiceAgreementStatusHistory', 'ServiceAgreementController@getServiceAgreementStatusHistory');
+
+    $router->post('/createServiceAgreement', 'ServiceAgreementController@createServiceAgreement');
+    $router->get('/getServiceAgreementDetail', 'ServiceAgreementController@getServiceAgreementDetail');
+    $router->get('/getServiceAgreementList', 'ServiceAgreementController@getServiceAgreementList');
+
+    $router->post('/updateServiceAgreement', 'ServiceAgreementController@updateServiceAgreement');
+    $router->put('/updateStatusServiceAgreement', 'ServiceAgreementController@updateStatusServiceAgreement');
+    $router->get('/getAllServiceName', 'ServiceAgreementController@getAllServiceName');
+    $router->delete('/deleteServiceAgreement', 'ServiceAgreementController@deleteServiceAgreement');
+
+    //service catalogue routes
+    $router->post('/addServiceCatalogue', 'ServiceCatalogueController@addServiceCatalogue');
+    $router->put('/updateServiceCatalogue', 'ServiceCatalogueController@updateServiceCatalogue');
+    $router->delete('/archiveServiceCatalogue', 'ServiceCatalogueController@archiveServiceCatalogue');
+    $router->get('/getServiceCatalogueByAgreement', 'ServiceCatalogueController@getServiceCatalogueByAgreement');
+    $router->get('/getAllServiceCatalogue', 'ServiceCatalogueController@getAllServiceCatalogue');
+
+    //notes service agreement routes
+    $router->post('/addNotesServiceAgreement', 'NotesServiceAgreementController@addNotesServiceAgreement');
+    $router->get('/getNotesByAgreement', 'NotesServiceAgreementController@getNotesByAgreement');
+
+    //notes client request routes
+     $router->post('/addNotesClientRequest', 'NotesClientRequestController@addNotesClientRequest');
+    $router->get('/getNotesByClientRequest', 'NotesClientRequestController@getNotesByClientRequest');
+
+    //client request routes
+    $router->post('/createClientRequest', 'ClientRequestController@createClientRequest');
+    $router->get('/getClientRequestList', 'ClientRequestController@getClientRequestList');
+    $router->get('/getClientRequestDetail', 'ClientRequestController@getClientRequestDetail');
+    $router->put('/updateClientRequest', 'ClientRequestController@updateClientRequest');
+    $router->delete('/deleteClientRequest', 'ClientRequestController@deleteClientRequest');
+    $router->get('/getAllClientRequestStatus', 'ClientRequestController@getAllClientRequestStatus');
+    $router->post('/updateAllClientRequest', 'ClientRequestController@updateAllClientRequest');
+    $router->get('/getClientRequestActivityLog', 'ClientRequestController@getAllActivityLog');
+    $router->get('/getAllClientRequest', 'ClientRequestController@getAllClientRequest');
+    // $router->get('/getServiceAgreementByClientRequest', 'ClientRequestController@getServiceAgreementByClientRequest');
+
+    Route::get('/getAllTalentMapping', 'TalentMappingController@getAllTalentMapping');
+    Route::get('/getTalentMappingById', 'TalentMappingController@getTalentMappingById');
+    Route::post('/createTalentMapping', 'TalentMappingController@createTalentMapping');
+    Route::put('/updateTalentMapping', 'TalentMappingController@updateTalentMapping');
+    Route::delete('/deleteTalentMapping', 'TalentMappingController@deleteTalentMapping');
+    
     //Notification Routes
     $router->get('/getNotification', 'NotificationController@getNotification');
     $router->get('/getNotifications', 'NotificationController@getNotifications');
@@ -646,6 +706,8 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->get('/getWorkdays', 'WorkdayController@getWorkdays');
     $router->put('/updateWorkday', 'WorkdayController@updateWorkday');
     $router->delete('/deleteWorkday', 'WorkdayController@deleteWorkday');
+    $router->get('/getAllWorkday', 'WorkdayController@getAllWorkday');
+    
 
     //COMPANY HOLIDAY
     $router->post('/addWorkdayHoliday', 'WorkdayHolidayController@addWorkdayHoliday');
@@ -708,6 +770,7 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->post('/addEmployee', 'EmployeeController@addEmployee');
     $router->post('/addEmployeeFromUser', 'EmployeeController@addEmployeeFromUser');
     $router->post('/updateEmployee', 'EmployeeController@updateEmployee');
+    $router->post('/connectAgent', 'EmployeeController@connectAgent');
     $router->delete('/deleteEmployee', 'EmployeeController@deleteEmployee');
     $router->get('/getEmployeePlacementsCount', 'EmployeeController@getEmployeePlacementsCount');
     $router->get('/getEmployeeRolesCount', 'EmployeeController@getEmployeeRolesCount');
