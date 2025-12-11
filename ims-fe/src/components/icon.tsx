@@ -121,8 +121,8 @@ const ItemIconSvg = (props) => {
     <svg
       xmlns="http://www.w3.org/2000/svg"
       className="icon icon-tabler icon-tabler-archive"
-      width={20}
-      height={20}
+      width={props?.size ?? 20}
+      height={props?.size ?? 20}
       viewBox="0 0 24 24"
       strokeWidth="1.5"
       stroke={props?.color ?? "currentColor"}
@@ -3548,6 +3548,63 @@ const ArchivedIconSvg = (props) => {
   return <Icon rev={""} component={archivedIconSvg} {...props}></Icon>;
 };
 
+const ArchiveIconSvg = (props) => {
+  const archiveIconSvg = () => (
+    <svg
+      width={props.size ?? "16"}
+      height={props.size ?? "16"}
+      viewBox="0 0 16 16"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <rect
+        x="2"
+        y="2.66602"
+        width="12"
+        height="2.66667"
+        rx="1.33333"
+        stroke={props.color ?? "currentColor"}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M3.33203 5.33398V12.0007C3.33203 12.737 3.92898 13.334 4.66536 13.334H11.332C12.0684 13.334 12.6654 12.737 12.6654 12.0007V5.33398"
+        stroke={props.color ?? "currentColor"}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6.66797 7.99935H9.33464"
+        stroke={props.color ?? "currentColor"}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+  return <Icon rev={""} component={archiveIconSvg} {...props}></Icon>;
+};
+
+const ArchiveWarningIconSvg = (props) => {
+  const archivewarningIconSvg = () => (
+    <svg
+      width={props.size ?? "20"}
+      height={props.size ?? "20"}
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M10 0C12.6522 0 15.1957 1.05357 17.0711 2.92893C18.9464 4.8043 20 7.34784 20 10C20 12.6522 18.9464 15.1957 17.0711 17.0711C15.1957 18.9464 12.6522 20 10 20C7.34784 20 4.8043 18.9464 2.92893 17.0711C1.05357 15.1957 0 12.6522 0 10C0 7.34784 1.05357 4.8043 2.92893 2.92893C4.8043 1.05357 7.34784 0 10 0ZM10 4.28571C9.81863 4.28555 9.63921 4.32322 9.47322 4.39632C9.30723 4.46941 9.15831 4.57632 9.03597 4.71022C8.91363 4.84413 8.82056 5.00207 8.76271 5.17397C8.70486 5.34587 8.68351 5.52795 8.7 5.70857L9.22143 11.4314C9.24164 11.6238 9.33239 11.8019 9.47616 11.9314C9.61993 12.0608 9.80654 12.1325 10 12.1325C10.1935 12.1325 10.3801 12.0608 10.5238 11.9314C10.6676 11.8019 10.7584 11.6238 10.7786 11.4314L11.2986 5.70857C11.3151 5.52807 11.2937 5.34611 11.236 5.17431C11.1782 5.00251 11.0853 4.84463 10.9631 4.71075C10.8409 4.57687 10.6922 4.46993 10.5263 4.39675C10.3605 4.32357 10.1813 4.28575 10 4.28571ZM10 15.7143C10.3031 15.7143 10.5938 15.5939 10.8081 15.3796C11.0224 15.1652 11.1429 14.8745 11.1429 14.5714C11.1429 14.2683 11.0224 13.9776 10.8081 13.7633C10.5938 13.549 10.3031 13.4286 10 13.4286C9.6969 13.4286 9.40621 13.549 9.19188 13.7633C8.97755 13.9776 8.85714 14.2683 8.85714 14.5714C8.85714 14.8745 8.97755 15.1652 9.19188 15.3796C9.40621 15.5939 9.6969 15.7143 10 15.7143Z"
+        fill={props.color ?? "currentColor"}
+      />
+    </svg>
+  );
+  return <Icon rev={""} component={archivewarningIconSvg} {...props}></Icon>;
+};
+
 const WorkIconSvg = (props) => {
   const workIconSvg = () => (
     <svg
@@ -4171,6 +4228,227 @@ const FileExcelSvg = (props) => {
   };
   return <Icon rev={""} component={fileExcelSvg} {...props}></Icon>;
 };
+
+const CalendarStatIconSvg = (props) => {
+  const calendarStatIconSvg = () => (
+    <svg
+      width={props.size ?? 20}
+      height={props.size ?? 20}
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M9.82917 17.4993H4.16667C3.24619 17.4993 2.5 16.7532 2.5 15.8327V5.83268C2.5 4.91221 3.24619 4.16602 4.16667 4.16602H14.1667C15.0871 4.16602 15.8333 4.91221 15.8333 5.83268V9.16602"
+        stroke="#4D4D4D"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M15 11.666V14.9993H18.3333"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="15.0013"
+        cy="14.9993"
+        r="3.33333"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12.4987 2.5V5.83333"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5.83464 2.5V5.83333"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M2.5 9.16667H15.8333"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+  return <Icon rev={""} component={calendarStatIconSvg} {...props}></Icon>;
+};
+
+const PhoneCallIconSvg = (props) => {
+  const phoneCallIconSvg = () => (
+    <svg
+      width={props.size ?? 18}
+      height={props.size ?? 18}
+      viewBox="0 0 18 18"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M3.75 3H6.75L8.25 6.75L6.375 7.875C7.17822 9.50365 8.49635 10.8218 10.125 11.625L11.25 9.75L15 11.25V14.25C15 15.0784 14.3284 15.75 13.5 15.75C7.44574 15.3821 2.61792 10.5543 2.25 4.5C2.25 3.67157 2.92157 3 3.75 3"
+        stroke="#4D4D4D"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M11.25 5.25C12.0784 5.25 12.75 5.92157 12.75 6.75"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M11.25 2.25C13.7353 2.25 15.75 4.26472 15.75 6.75"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+  return <Icon rev={""} component={phoneCallIconSvg} {...props}></Icon>;
+};
+
+const PlusNoteIconSvg = (props) => {
+  const plusNoteIconSvg = () => (
+    <svg
+      width={props.size ?? 16}
+      height={props.size ?? 16}
+      viewBox="0 0 16 16"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M8 1V15"
+        stroke={props.color ?? "#35763B"}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M1 8H15"
+        stroke={props.color ?? "#35763B"}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+  return <Icon rev={""} component={plusNoteIconSvg} {...props}></Icon>;
+};
+
+const EditCatalogueIconSvg = (props) => {
+  const editCatalogueIconSvg = () => (
+    <svg
+      width={props.size ?? 20}
+      height={props.size ?? 20}
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M7.5026 5.83398H5.0026C4.08213 5.83398 3.33594 6.58018 3.33594 7.50065V15.0007C3.33594 15.9211 4.08213 16.6673 5.0026 16.6673H12.5026C13.4231 16.6673 14.1693 15.9211 14.1693 15.0007V12.5007"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7.5 12.4995H10L17.0833 5.4162C17.7737 4.72585 17.7737 3.60656 17.0833 2.9162C16.393 2.22585 15.2737 2.22585 14.5833 2.9162L7.5 9.99954V12.4995"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M13.3359 4.16602L15.8359 6.66602"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+  return <Icon rev={""} component={editCatalogueIconSvg} {...props}></Icon>;
+};
+
+const EditBoldIconSvg = (props) => {
+  const editBoldIconSvg = () => (
+    <svg
+      width={props.size ?? 20}
+      height={props.size ?? 20}
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M7.4987 5.83398H4.9987C4.07822 5.83398 3.33203 6.58018 3.33203 7.50065V15.0007C3.33203 15.9211 4.07822 16.6673 4.9987 16.6673H12.4987C13.4192 16.6673 14.1654 15.9211 14.1654 15.0007V12.5007"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7.5 12.4995H10L17.0833 5.4162C17.7737 4.72585 17.7737 3.60656 17.0833 2.9162C16.393 2.22585 15.2737 2.22585 14.5833 2.9162L7.5 9.99954V12.4995"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M13.332 4.16602L15.832 6.66602"
+        stroke={props.color ?? "#4D4D4D"}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+  return <Icon rev={""} component={editBoldIconSvg} {...props}></Icon>;
+};
+
+const CalendarLineIconSvg = (props) => {
+  const calendarLineIconSvg = () => (
+    <svg
+      width={props.size ?? "16"}
+      height={props.size ?? "16"}
+      viewBox="0 0 16 16"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <g clip-path="url(#clip0_25638_35382)">
+        <path
+          d="M11.332 1.99935H13.9987C14.1755 1.99935 14.3451 2.06959 14.4701 2.19461C14.5951 2.31964 14.6654 2.4892 14.6654 2.66602V13.3327C14.6654 13.5095 14.5951 13.6791 14.4701 13.8041C14.3451 13.9291 14.1755 13.9993 13.9987 13.9993H1.9987C1.82189 13.9993 1.65232 13.9291 1.52729 13.8041C1.40227 13.6791 1.33203 13.5095 1.33203 13.3327V2.66602C1.33203 2.4892 1.40227 2.31964 1.52729 2.19461C1.65232 2.06959 1.82189 1.99935 1.9987 1.99935H4.66536V0.666016H5.9987V1.99935H9.9987V0.666016H11.332V1.99935ZM9.9987 3.33268H5.9987V4.66602H4.66536V3.33268H2.66536V5.99935H13.332V3.33268H11.332V4.66602H9.9987V3.33268ZM13.332 7.33268H2.66536V12.666H13.332V7.33268Z"
+          fill={props.color ?? "#808080"}
+        />
+      </g>
+      <defs>
+        <clipPath id="clip0_25638_35382">
+          <rect
+            width={props.size ?? "16"}
+            height={props.size ?? "16"}
+            fill="white"
+          />
+        </clipPath>
+      </defs>
+    </svg>
+  );
+  return <Icon rev={""} component={calendarLineIconSvg} {...props}></Icon>;
+};
+
 const TrashXIconSvg = (props) => {
   const trashXIconSvg = () => (
     <svg
@@ -4385,4 +4663,12 @@ export {
   FileExcelSvg,
   CopyLinkIconSvg,
   TrashXIconSvg,
+  ArchiveIconSvg,
+  ArchiveWarningIconSvg,
+  CalendarStatIconSvg,
+  PhoneCallIconSvg,
+  PlusNoteIconSvg,
+  EditCatalogueIconSvg,
+  EditBoldIconSvg,
+  CalendarLineIconSvg,
 };

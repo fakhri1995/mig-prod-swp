@@ -10,7 +10,7 @@ class NotesClientRequest extends Model
     protected $table = 'notes_client_request';
     protected $fillable = [
         'service_agreement_id',
-        'note',
+        'notes',
         'created_by',
     ];
     public $timestamps = false;

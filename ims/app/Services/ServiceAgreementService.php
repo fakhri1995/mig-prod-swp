@@ -460,48 +460,47 @@ class ServiceAgreementService{
 
     private function validateServiceAgreement($request)
     {
+        $serviceAgreementId = $request->id; // null jika create
+
         $validator = Validator::make($request->all(), [
             'client_id'         => 'required|exists:companies,id',
             'service_type_id'   => 'required|exists:service_type,id',
-             'service_name' => [
-            'required',
-            'string',
-            'max:255',
-            Rule::unique('service_agreement')->where(function ($q) use ($request) {
-                return $q->where('client_id', $request->client_id);
-              }),
+
+            'service_name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('service_agreement')
+                    ->where(function ($q) use ($request) {
+                        return $q->where('client_id', $request->client_id);
+                    })
+                    ->ignore($serviceAgreementId),  // <-- penting untuk update
             ],
+
             'service_description' => 'required|string',
             'pic_name'          => 'required|string|max:255',
             'phone_number'      => 'required|string|max:50',
 
-            // Optional
             'email'             => 'nullable|email',
             'address_location'  => 'nullable|string',
 
-            // Dates
             'start_date'        => 'nullable|date',
             'end_date'          => 'nullable|date',
             'cut_off_date'      => 'nullable|integer',
             'billable_date'     => 'nullable|integer',
 
-            // Charge codes
             'charge_codes'      => 'nullable|array',
             'charge_codes.*'    => 'integer|exists:attendance_codes,id',
 
-
-            // Catalogues
             'service_catalogues' => 'required|array|min:1',
             'service_catalogues.*.catalogue_name' => 'required|string',
             'service_catalogues.*.description'    => 'nullable|string',
             'service_catalogues.*.price'          => 'required|numeric',
             'service_catalogues.*.pricing_scheme_id' => 'required|exists:pricing_scheme,id',
 
-            // Notes
             'notes'              => 'nullable|array',
             'notes.*.notes'      => 'required_with:notes|string',
 
-            // Files
             'files'              => 'nullable|array',
             'files.*'            => 'nullable|file|max:5120',
         ]);
@@ -514,10 +513,9 @@ class ServiceAgreementService{
             ];
         }
 
-        // return null if success
         return [
-                'success' => true,
-            ];
+            'success' => true,
+        ];
     }
 
     public function getAllServiceAgreements($request, $route_name)

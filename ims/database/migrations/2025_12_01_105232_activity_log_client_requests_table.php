@@ -29,8 +29,8 @@ class ActivityLogClientRequestsTable extends Migration
             $table->json('properties')->nullable();
 
             // Foreign keys
-            $table->integer('subject_id')->nullable(); // client_requests.id
-            $table->integer('causer_id')->nullable();  // users.id
+            $table->unsignedBigInteger('subject_id')->nullable(); // client_requests.id
+            $table->unsignedBigInteger('causer_id')->nullable();  // users.id
 
             $table->foreign('subject_id')
                   ->references('id')->on('client_requests')
