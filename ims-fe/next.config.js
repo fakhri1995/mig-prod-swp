@@ -6,10 +6,15 @@ const withBundleAnalyzer = require("@next/bundle-analyzer")({
 const nextConfig = {
   reactStrictMode: true,
   swcMinify: true,
+
+  // 🔥 WAJIB untuk Docker
+  output: "standalone",
+
   i18n: {
     locales: ["en", "id"],
     defaultLocale: "en",
   },
+
   rewrites: async () => [
     { source: "/advantages", destination: "/migwebsite/advantages" },
     { source: "/hardware", destination: "/migwebsite/hardware" },
@@ -17,10 +22,7 @@ const nextConfig = {
       source: "/hardware/:hardware_id",
       destination: "/migwebsite/hardware/[hardware_id]",
     },
-    {
-      source: "/freeconsultation",
-      destination: "/migwebsite/freeconsultation",
-    },
+    { source: "/freeconsultation", destination: "/migwebsite/freeconsultation" },
     { source: "/software", destination: "/migwebsite/software" },
     { source: "/talents", destination: "/migwebsite/talents" },
     { source: "/aboutus", destination: "/migwebsite/aboutus" },
@@ -49,18 +51,17 @@ const nextConfig = {
       source: "/admin/recruitment/talent-pool/:talent_id",
       destination: "/admin/recruitment/talent-pool/:talent_id",
     },
-
     {
       source: "/admin/recruitment/:recruitment_id/:resume_id",
       destination: "/admin/candidates/:resume_id",
     },
   ],
+
   webpack: (config) => {
     config.module.rules.push({
       test: /\.svg$/,
       use: ["@svgr/webpack"],
     });
-
     return config;
   },
 };

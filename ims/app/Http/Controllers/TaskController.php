@@ -399,4 +399,11 @@ class TaskController extends Controller
         $response = $this->taskService->deleteTaskType($request, $route_name);
         return response()->json($response, $response['status']);
     }
+    public function getTaskStatistics(Request $request)
+    {
+        $route_name = "TASK_STATISTICS_GET";
+
+        $response = $this->taskService->getTaskStatistics($request, $route_name);
+        return response()->json($response, $response['status']);   
+    }
 }

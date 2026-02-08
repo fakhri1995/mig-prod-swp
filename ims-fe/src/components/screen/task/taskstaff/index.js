@@ -1,7 +1,7 @@
 import { Progress, Spin } from "antd";
 
 import { permissionWarningNotification } from "../../../../lib/helper";
-import { UserIconSvg } from "../../../icon";
+import { TaskIconSvg, UserIconSvg } from "../../../icon";
 import { H1, H2, Label, Text } from "../../../typography";
 import {
   ArcElement,
@@ -33,7 +33,7 @@ const TaskStaff = ({
   return (
     <div className="md:col-span-5 lg:col-span-3 flex flex-col shadow-md rounded-md p-5 bg-white">
       <div className="flex items-center justify-between mb-4">
-        <H1>Staff</H1>
+        <H1>Task</H1>
         <div className="flex items-center">
           <div
             className=" cursor-pointer"
@@ -46,9 +46,9 @@ const TaskStaff = ({
               setviewdetailstaff(true);
             }}
           >
-            <Label color="green" cursor="pointer">
+            {/* <Label color="green" cursor="pointer">
               Lihat Semua
-            </Label>
+            </Label> */}
           </div>
         </div>
       </div>
@@ -85,33 +85,33 @@ const TaskStaff = ({
           <div className=" mb-4 flex flex-col items-center">
             <div className=" flex items-center">
               <div className=" mb-1 mr-1">
-                <UserIconSvg />
+                <TaskIconSvg />
               </div>
               <div>
                 <H2>
-                  {scdata.total_staff_without_task} / {scdata.total_staff}
+                  {scdata.total_task_completed} / {scdata.total_task}
                 </H2>
               </div>
             </div>
             <div>
-              <Label>Staff tidak memiliki task</Label>
+              <Label>Statistik Task</Label>
             </div>
           </div>
           <div className="flex flex-col">
             <div className="flex justify-between items-center mb-1">
               <div className="flex">
-                <Text>Total Staff</Text>
+                <Text>Total Task</Text>
               </div>
               <div className="flex">
-                <H2>{scdata.total_staff}</H2>
+                <H2>{scdata.total_task}</H2>
               </div>
             </div>
             <div className="flex justify-between items-center mb-1">
               <div className="flex">
-                <Text>Staff tidak memiliki task</Text>
+                <Text>Task yang terselesaikan</Text>
               </div>
               <div className="flex">
-                <H2>{scdata.total_staff_without_task}</H2>
+                <H2>{scdata.total_task_completed}</H2>
               </div>
             </div>
           </div>

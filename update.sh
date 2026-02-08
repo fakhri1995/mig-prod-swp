@@ -98,8 +98,8 @@ ssh "$VPS_USER@$VPS_IP" bash <<EOF
     -p $FRONTEND_PORT:3000 \
     --restart unless-stopped \
     --network lumen_network-dev \
-    -e PASSPORT_LOGIN_ENDPOINT=http://103.103.23.210:5000/v1/oauth/token \
-    -e NEXT_PUBLIC_BACKEND_URL=http://103.103.23.210:5000 \
+    -e PASSPORT_LOGIN_ENDPOINT=https://staging.mig.id/api/v1/oauth/token \
+    -e NEXT_PUBLIC_BACKEND_URL=https://staging.mig.id/api/ \
     -e INTERNAL_API_BASE=http://app:5000 \
     -e NEXT_PUBLIC_STATIC_ASSETS_URL="https://cdn.mig.id/" \
     -e NEXT_PUBLIC_G_RECAPTCHA_CID=6LexeX0hAAAAADBTT417v4B7pFbxdaGod1Ci3VkL \

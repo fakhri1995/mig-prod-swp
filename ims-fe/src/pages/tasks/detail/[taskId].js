@@ -2266,7 +2266,7 @@ const TaskDetail = ({ initProps, dataProfile, sidemenu, taskid }) => {
                                                                                       {sort4state === 1 && <SortAscendingIconSvg size={15} color={`#8f8f8f`} />}
                                                                                   </div> */}
                                       <div className="flex items-center">
-                                        <H2>Model</H2>
+                                        <H2>Model sass</H2>
                                       </div>
                                     </div>
                                     {doctask.component.columns.map(
@@ -2292,7 +2292,7 @@ const TaskDetail = ({ initProps, dataProfile, sidemenu, taskid }) => {
                                       >
                                         <div className=" col-span-4 flex items-center py-2 px-2">
                                           <p className=" mb-0 text-sm text-gray-700">
-                                            {doc4.model}
+                                            {doc4.model} 1
                                           </p>
                                         </div>
                                         {doctask.component.columns.map(
@@ -2319,211 +2319,182 @@ const TaskDetail = ({ initProps, dataProfile, sidemenu, taskid }) => {
                                     ))}
                                 </div>
                               ) : editable[idxtask] ? (
-                                <div className="border rounded-md mb-3 w-full p-2">
-                                  <div className={`grid grid-cols-12 w-full`}>
-                                    <div className=" col-span-3 flex items-center p-2">
-                                      <H2>Model</H2>
-                                    </div>
-                                    {doctask.component.columns.map(
-                                      (doccol, idxcol) => (
-                                        <div
-                                          className=" col-span-2 flex items-center justify-center p-2"
-                                          key={idxcol}
-                                        >
-                                          <H2>{doccol}</H2>
-                                        </div>
-                                      )
-                                    )}
-                                  </div>
-                                  {datatype4
-                                    .filter(
-                                      (docfil, idxfil) =>
-                                        docfil[0].id === doctask.id
-                                    )[0]
-                                    .map((doc4, idx4) => (
-                                      <div className="grid grid-cols-12">
-                                        <div className=" col-span-3 flex items-center py-2 px-2">
-                                          <p className=" mb-0 text-sm text-gray-700">
-                                            {doc4.model}
-                                          </p>
-                                        </div>
-                                        {doctask.component.columns.map(
-                                          (doc41, idx41) => (
-                                            <div className=" col-span-2 flex items-center justify-center py-2 px-2">
-                                              {doc4[doc41] ? (
-                                                <Buttonsys
-                                                  type={`primary`}
-                                                  color={`danger`}
-                                                  onClick={() => {
-                                                    var temp = [
-                                                      ...currentdataeditable.values,
-                                                    ];
-                                                    temp[idx41][idx4] = false;
-                                                    setcurrentdataeditable({
-                                                      ...currentdataeditable,
-                                                      values: temp,
-                                                    });
-                                                    var temp2 = [...datatype4];
-                                                    var idxtemp2 = temp2
-                                                      .map(
-                                                        (docmap) => docmap[0].id
-                                                      )
-                                                      .indexOf(doctask.id);
-                                                    temp2[idxtemp2][idx4][
-                                                      doc41
-                                                    ] = false;
-                                                    setdatatype4(temp2);
-                                                  }}
-                                                >
-                                                  <div className=" mr-1">
-                                                    <RefreshIconSvg
-                                                      size={15}
-                                                      color={`#ffffff`}
-                                                    />
-                                                  </div>
-                                                  Uncheck
-                                                </Buttonsys>
-                                              ) : (
-                                                <Buttonsys
-                                                  type={`primary`}
-                                                  onClick={() => {
-                                                    var temp = [
-                                                      ...currentdataeditable.values,
-                                                    ];
-                                                    temp[idx41][idx4] = true;
-                                                    setcurrentdataeditable({
-                                                      ...currentdataeditable,
-                                                      values: temp,
-                                                    });
-                                                    var temp2 = [...datatype4];
-                                                    var idxtemp2 = temp2
-                                                      .map(
-                                                        (docmap) => docmap[0].id
-                                                      )
-                                                      .indexOf(doctask.id);
-                                                    temp2[idxtemp2][idx4][
-                                                      doc41
-                                                    ] = true;
-                                                    setdatatype4(temp2);
-                                                  }}
-                                                >
-                                                  <div className=" mr-1">
-                                                    <CheckIconSvg
-                                                      size={15}
-                                                      color={`#ffffff`}
-                                                    />
-                                                  </div>
-                                                  Check
-                                                </Buttonsys>
-                                              )}
-                                            </div>
-                                          )
-                                        )}
-                                      </div>
-                                    ))}
-                                </div>
+                                <div className="border rounded-md mb-3 w-full overflow-x-auto">
+  <div className="min-w-max">
+    <div className="grid grid-flow-col auto-cols-[180px] border-b bg-white">
+  <div className="p-2 font-semibold sticky left-0 bg-white z-10">
+    Model
+  </div>
+
+  {doctask.component.columns.map((col) => (
+    <div
+      key={col}
+      className="flex items-center justify-center p-2 font-semibold"
+    >
+      {col}
+    </div>
+  ))}
+</div>
+{datatype4
+  .find(docfil => docfil[0].id === doctask.id)
+  ?.map((doc4, idx4) => (
+    <div
+      key={idx4}
+      className="grid grid-flow-col auto-cols-[180px] border-b"
+    >
+      {/* MODEL */}
+      <div className="p-2 sticky left-0 bg-white z-10">
+        <p className="text-sm text-gray-700 mb-0">
+          {doc4.model}
+        </p>
+      </div>
+
+      {/* CELLS */}
+      {doctask.component.columns.map((doc41, idx41) => (
+        <div
+          key={doc41}
+          className="flex items-center justify-center p-2"
+        >
+          {doc4[doc41] ? (
+            <Buttonsys
+              type="primary"
+              color="danger"
+              onClick={() => {
+                const temp = [...currentdataeditable.values];
+                temp[idx41][idx4] = false;
+
+                setcurrentdataeditable({
+                  ...currentdataeditable,
+                  values: temp,
+                });
+
+                const temp2 = [...datatype4];
+                const idxtemp2 = temp2
+                  .map(docmap => docmap[0].id)
+                  .indexOf(doctask.id);
+
+                temp2[idxtemp2][idx4][doc41] = false;
+                setdatatype4(temp2);
+              }}
+            >
+              <RefreshIconSvg size={15} color="#fff" />
+              Uncheck
+            </Buttonsys>
+          ) : (
+            <Buttonsys
+              type="primary"
+              onClick={() => {
+                const temp = [...currentdataeditable.values];
+                temp[idx41][idx4] = true;
+
+                setcurrentdataeditable({
+                  ...currentdataeditable,
+                  values: temp,
+                });
+
+                const temp2 = [...datatype4];
+                const idxtemp2 = temp2
+                  .map(docmap => docmap[0].id)
+                  .indexOf(doctask.id);
+
+                temp2[idxtemp2][idx4][doc41] = true;
+                setdatatype4(temp2);
+              }}
+            >
+              <CheckIconSvg size={15} color="#fff" />
+              Check
+            </Buttonsys>
+          )}
+        </div>
+      ))}
+    </div>
+  ))}
+  </div>
+</div>
+
                               ) : (
-                                <div className=" border rounded-md mb-3 w-full p-2">
-                                  <div className={`grid grid-cols-12 w-full`}>
-                                    <div className=" col-span-4 flex items-center p-2">
-                                      <div
-                                        className="mr-1 flex items-center cursor-pointer"
-                                        onClick={() => {
-                                          var awaltemp = datatype4.filter(
-                                            (docfil, idxfil) =>
-                                              docfil[0].id === doctask.id
-                                          )[0];
-                                          var temp = [...awaltemp];
-                                          var temp2 = [];
-                                          if (sort4state === 0)
-                                            temp2 = temp.sort((a, b) =>
-                                              a.model > b.model ? 1 : -1
-                                            );
-                                          else if (sort4state === 1)
-                                            temp2 = temp.sort((a, b) =>
-                                              a.model < b.model ? 1 : -1
-                                            );
-                                          else if (sort4state === -1)
-                                            temp2 = datatype42.filter(
-                                              (docfil, idxfil) =>
-                                                docfil[0].id === doctask.id
-                                            )[0];
-                                          setdatatype4([...[temp2]]);
-                                          var tempsort = sort4state;
-                                          tempsort === 0
-                                            ? setsort4state(1)
-                                            : null;
-                                          tempsort === 1
-                                            ? setsort4state(-1)
-                                            : null;
-                                          tempsort === -1
-                                            ? setsort4state(0)
-                                            : null;
-                                        }}
-                                      >
-                                        {sort4state === -1 && (
-                                          <SortDescendingIconSvg
-                                            size={15}
-                                            color={`#8f8f8f`}
-                                          />
-                                        )}
-                                        {sort4state === 0 && (
-                                          <ArrowsSortIconSvg
-                                            size={15}
-                                            color={`#CCCCCC`}
-                                          />
-                                        )}
-                                        {sort4state === 1 && (
-                                          <SortAscendingIconSvg
-                                            size={15}
-                                            color={`#8f8f8f`}
-                                          />
-                                        )}
-                                      </div>
-                                      <div className="flex items-center">
-                                        <H2>Model</H2>
+                                    <div className="border rounded-md mb-3 w-full overflow-x-auto">
+                                      <div className="min-w-max">
+
+                                        {/* HEADER */}
+                                        <div className="grid grid-flow-col auto-cols-[160px] border-b bg-white">
+                                          {/* Model Header */}
+                                          <div className="flex items-center gap-2 p-2 sticky left-0 bg-white z-10">
+                                            <div
+                                              className="flex items-center cursor-pointer"
+                                              onClick={() => {
+                                                const awaltemp = datatype4.find(
+                                                  docfil => docfil[0]?.id === doctask.id
+                                                );
+                                                if (!awaltemp) return;
+
+                                                let temp2 = [...awaltemp];
+
+                                                if (sort4state === 0)
+                                                  temp2.sort((a, b) => a.model.localeCompare(b.model));
+                                                else if (sort4state === 1)
+                                                  temp2.sort((a, b) => b.model.localeCompare(a.model));
+                                                else if (sort4state === -1)
+                                                  temp2 = datatype42.find(
+                                                    docfil => docfil[0]?.id === doctask.id
+                                                  );
+
+                                                setdatatype4([...[temp2]]);
+
+                                                setsort4state(
+                                                  sort4state === 0 ? 1 : sort4state === 1 ? -1 : 0
+                                                );
+                                              }}
+                                            >
+                                              {sort4state === -1 && <SortDescendingIconSvg size={15} color="#8f8f8f" />}
+                                              {sort4state === 0 && <ArrowsSortIconSvg size={15} color="#CCCCCC" />}
+                                              {sort4state === 1 && <SortAscendingIconSvg size={15} color="#8f8f8f" />}
+                                            </div>
+                                            <H2>Model</H2>
+                                          </div>
+
+                                          {/* Dynamic Columns */}
+                                          {doctask.component.columns.map((col) => (
+                                            <div
+                                              key={col}
+                                              className="flex items-center justify-center p-2"
+                                            >
+                                              <H2>{col}</H2>
+                                            </div>
+                                          ))}
+                                        </div>
+                                        {/* ROWS */}
+                                        {datatype4
+                                          ?.find(docfil => docfil[0]?.id === doctask.id)
+                                          ?.map((doc4, idx4) => (
+                                            <div
+                                              key={idx4}
+                                              className="grid grid-flow-col auto-cols-[160px] border-b last:border-b-0"
+                                            >
+                                              {/* Model Column */}
+                                              <div className="flex items-center p-2 sticky left-0 bg-white z-10">
+                                                <p className="text-sm text-gray-700 mb-0">
+                                                  {doc4.model}
+                                                </p>
+                                              </div>
+
+                                              {/* Dynamic Cells */}
+                                              {doctask.component.columns.map((col) => (
+                                                <div
+                                                  key={col}
+                                                  className="flex items-center justify-center p-2"
+                                                >
+                                                  <CheckIconSvg
+                                                    size={18}
+                                                    color={doc4[col] ? "#35763B" : "#CCCCCC"}
+                                                  />
+                                                </div>
+                                              ))}
+                                            </div>
+                                          ))}
                                       </div>
                                     </div>
-                                    {doctask.component.columns.map(
-                                      (doccol, idxcol) => (
-                                        <div className=" col-span-2 flex items-center justify-center p-2">
-                                          <H2>{doccol}</H2>
-                                        </div>
-                                      )
-                                    )}
-                                  </div>
-                                  {datatype4
-                                    .filter(
-                                      (docfil, idxfil) =>
-                                        docfil[0]?.id === doctask.id
-                                    )[0]
-                                    ?.map((doc4, idx4) => (
-                                      <div className="grid grid-cols-12">
-                                        <div className=" col-span-4 flex items-center py-2 px-2">
-                                          <p className=" mb-0 text-sm text-gray-700">
-                                            {doc4.model}
-                                          </p>
-                                        </div>
-                                        {doctask.component.columns.map(
-                                          (doc41, idx41) => (
-                                            <div className=" col-span-2 flex items-center justify-center py-2 px-2">
-                                              {doc4[doc41] ? (
-                                                <CheckIconSvg
-                                                  size={18}
-                                                  color={`#35763B`}
-                                                />
-                                              ) : (
-                                                <CheckIconSvg
-                                                  size={18}
-                                                  color={`#CCCCCC`}
-                                                />
-                                              )}
-                                            </div>
-                                          )
-                                        )}
-                                      </div>
-                                    ))}
-                                </div>
+
                               )}
                             </>
                           )}

@@ -174,7 +174,7 @@ const DrawerTaskCreate = ({
           });
         } else {
           notification.error({
-            message: res2.message.errorInfo[2] || "Gagal menambahkan task",
+            message: res2.message || "Gagal menambahkan task",
             duration: 3,
           });
         }
@@ -566,10 +566,10 @@ const DrawerTaskCreate = ({
               onChange={(value) => {
                 typeof value === "undefined"
                   ? setdatacreate({
-                      ...datacreate,
-                      location_id: null,
-                      subloc_id: null,
-                    })
+                    ...datacreate,
+                    location_id: null,
+                    subloc_id: null,
+                  })
                   : (setdatacreate({ ...datacreate, location_id: value }),
                     settriggersubloc(value));
                 setdisabledtrigger((prev) => prev + 1);
@@ -936,8 +936,8 @@ const DrawerTaskCreate = ({
                     created_at:
                       e.target.value === true
                         ? moment(new Date())
-                            .locale("id")
-                            .format(DATE_MOMENT_FORMAT_PAYLOAD)
+                          .locale("id")
+                          .format(DATE_MOMENT_FORMAT_PAYLOAD)
                         : null,
                   });
                   // setdatacreate({
@@ -1165,10 +1165,10 @@ const DrawerTaskCreate = ({
                     setchoosedateendrepeat(false);
                     checked === false
                       ? setdatacreate({
-                          ...datacreate,
-                          repeat: 0,
-                          end_repeat_at: null,
-                        })
+                        ...datacreate,
+                        repeat: 0,
+                        end_repeat_at: null,
+                      })
                       : null;
                   }}
                 />

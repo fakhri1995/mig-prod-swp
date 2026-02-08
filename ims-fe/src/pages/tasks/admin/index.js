@@ -218,6 +218,12 @@ const TaskIndex = ({ initProps, dataProfile, sidemenu }) => {
     total_staff_without_task: 0,
     percentage: 0,
   });
+
+  const [scdatastatistics, setscdatastatistics] = useState({
+    total_task: 0,
+    total_task_completed: 0,
+    percentage: 0,
+  });
   const [loadingscdata, setloadingscdata] = useState(true);
   //TASK TYPES
   //create - task type
@@ -735,6 +741,26 @@ const TaskIndex = ({ initProps, dataProfile, sidemenu }) => {
       });
   }, [isAllowedToGetTaskStaffCount]);
 
+    useEffect(() => {
+
+    fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/getTaskStatistics`, {
+      method: `GET`,
+      headers: {
+        Authorization: JSON.parse(initProps),
+      },
+    })
+      .then((res) => res.json())
+      .then((res2) => {
+        setscdatastatistics({
+          total_task:res2.data.total_task,
+          total_task_completed:res2.data.total_task_completed,
+          percentage:((res2.data.total_task_completed / res2.data.total_task) * 100).toFixed(2)
+        })
+        // setscdata(res2.data); // "Staff" chart's data source
+        setloadingscdata(false);
+      });
+  }, []);
+
   useEffect(() => {
     if (!isAllowedToGetTaskStaffList) {
       setloadingstaff(false);
@@ -909,7 +935,7 @@ const TaskIndex = ({ initProps, dataProfile, sidemenu }) => {
               isAllowedToGetTaskStaffList={isAllowedToGetTaskStaffList}
               setviewdetailstaff={setviewdetailstaff}
               loadingscdata={loadingscdata}
-              scdata={scdata}
+              scdata={scdatastatistics}
             />
             {/* KELOLA TASK */}
             <ManageTask

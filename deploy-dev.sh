@@ -47,7 +47,14 @@ echo "$ENV_FLAGS"
 # Build Docker image locally
 # -------------------------------
 echo "🔧 Building image $IMAGE_NAME..."
-docker build --platform linux/amd64 -t "$IMAGE_NAME" -f Dockerfile .
+docker build --platform linux/amd64 \ 
+  --build-arg NEXT_PUBLIC_BACKEND_URL=https://staging.mig.id/api/ \
+  --build-arg PASSPORT_LOGIN_ENDPOINT=https://staging.mig.id/api/v1/oauth/token \
+  --build-arg INTERNAL_API_BASE=http://app:5001 \
+  --build-arg NEXT_PUBLIC_STATIC_ASSETS_URL=https://cdn.mig.id/ \
+  --build-arg NEXT_PUBLIC_G_RECAPTCHA_CID=6LexeX0hAAAAADBTT417v4B7pFbxdaGod1Ci3VkL \
+  --build-arg NEXT_PUBLIC_ANALYTICS=G-Z3QKTGMWS5 \
+    -t "$IMAGE_NAME" -f Dockerfile .
 
 # -------------------------------
 # Save & transfer the Docker image to VPS via SCP

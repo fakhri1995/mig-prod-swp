@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "build:analyze": "ANALYZE=true next build",
-    "start": "next start -p $PORT",
+    "start": "next start -p 3000",
     "format": "prettier --write \"src/**/*.{js,ts,jsx,tsx,css,scss}\"",
     "prepare": "husky install",
     "new:component": "plop component"

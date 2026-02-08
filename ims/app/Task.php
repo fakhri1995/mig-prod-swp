@@ -64,4 +64,9 @@ class Task extends Model
     public function logs(){
         return $this->hasMany(ActivityLogTicket::class,'id','subject_id');
     }
+
+    public function statusTicket()
+    {
+        return $this->belongsTo(TicketStatus::class, 'status');
+    }
 }

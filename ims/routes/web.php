@@ -383,6 +383,7 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->get('/getTaskReports', 'TaskController@getTaskReports');
     $router->get('/getTaskReport', 'TaskController@getTaskReport');
     $router->delete('/deleteTaskReport', 'TaskController@deleteTaskReport');
+    $router->get('/getTaskStatistics', 'TaskController@getTaskStatistics');
 
     //Task Detail Routes
     $router->post('/addTaskDetail', 'TaskController@addTaskDetail');

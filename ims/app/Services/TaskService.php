@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Task;
+use App\TicketStatus;
 use App\User;
 use App\Group;
 use App\Company;
@@ -1367,6 +1368,45 @@ class TaskService{
                 }
                 return ["success" => false, "message" => "Anda Sudah Melakukan Check In", "status" => 400];
             } else return ["success" => false, "message" => "Anda Tidak Ditugaskan Pada Task Ini.", "status" => 400];
+        } catch(Exception $err){
+            return ["success" => false, "message" => $err, "status" => 400];
+        }
+    }
+
+    public function getTaskStatistics($request, $route_name)
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
+
+        try{
+            $statuses = TicketStatus::query()
+                ->select('id', 'name')
+                ->withCount('tasks')
+                ->get();
+            $total_task = 0;
+            $total_task_completed = 0;
+            $total_task_not_completed = 0;
+
+            foreach ($statuses as $status) {
+                $total_task += $status->tasks_count;
+
+                if ($status->id == 5) {
+                    $total_task_completed += $status->tasks_count;
+                } else {
+                    $total_task_not_completed += $status->tasks_count;
+                }
+            }
+
+            return [
+                "success" => true,
+                "message" => "Data Berhasil Diambil",
+                "data" => [
+                    "total_task" => $total_task,
+                    "total_task_completed" => $total_task_completed,
+                    "total_task_not_completed" => $total_task_not_completed
+                ],
+                "status" => 200
+            ];
         } catch(Exception $err){
             return ["success" => false, "message" => $err, "status" => 400];
         }

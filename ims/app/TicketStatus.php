@@ -13,6 +13,11 @@ class TicketStatus extends Model
         return $this->hasMany(Ticket::class, 'status_id');
     }
 
+    public function tasks()
+    {
+        return $this->hasMany(Task::class, 'status');
+    }
+
     public function clientTickets()
     {
         $company_user_login_id = auth()->user()->company_id;

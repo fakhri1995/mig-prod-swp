@@ -11,7 +11,16 @@ VPS_IP="103.103.23.210"
 FRONTEND_PORT="42770"
 
 echo "🛠️ Building Frontend Image: $FRONTEND_IMAGE_NAME..."
-docker build --platform linux/amd64 -t "$FRONTEND_IMAGE_NAME" -f ims-fe/Dockerfile ./ims-fe
+# docker build --platform linux/amd64 -t "$FRONTEND_IMAGE_NAME" -f ims-fe/Dockerfile ./ims-fe
+docker build --platform linux/amd64 \
+  --build-arg NEXT_PUBLIC_BACKEND_URL=https://mig.id/api/ \
+  --build-arg PASSPORT_LOGIN_ENDPOINT=https://mig.id/api/v1/oauth/token \
+  --build-arg INTERNAL_API_BASE=http://app:5001 \
+  --build-arg NEXT_PUBLIC_STATIC_ASSETS_URL=https://cdn.mig.id/ \
+  --build-arg NEXT_PUBLIC_G_RECAPTCHA_CID=6LexeX0hAAAAADBTT417v4B7pFbxdaGod1Ci3VkL \
+  --build-arg NEXT_PUBLIC_ANALYTICS=G-Z3QKTGMWS5 \
+  -t "$FRONTEND_IMAGE_NAME" \
+  -f ims-fe/Dockerfile ./ims-fe
 
 echo "📦 Saving Docker image to tarball..."
 docker save -o "$FRONTEND_IMAGE_TAR" "$FRONTEND_IMAGE_NAME"
@@ -52,3 +61,5 @@ echo "🧹 Cleaning local tarball..."
 rm -f "$FRONTEND_IMAGE_TAR"
 
 echo "✅ Frontend Deployed: https://mig.id"
+
+
