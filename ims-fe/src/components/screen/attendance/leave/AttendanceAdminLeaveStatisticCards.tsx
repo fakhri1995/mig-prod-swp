@@ -99,7 +99,7 @@ export const AttendanceAdminLeaveStatisticCards: FC<
     <div className="w-full flex flex-col md:flex-row justify-between gap-3 lg:gap-5">
       {/* Card Leave Accepted */}
       <StatisticCountCard
-        dataCount={dataStatusCuti?.[0]}
+        dataCount={dataStatusCuti?.[0] ?? 0}
         icon={
           <CircleCheckFilledIconSvg size={24} className={"text-primary100"} />
         }
@@ -109,7 +109,7 @@ export const AttendanceAdminLeaveStatisticCards: FC<
 
       {/* Card Leave Rejected */}
       <StatisticCountCard
-        dataCount={dataStatusCuti?.[2]}
+        dataCount={dataStatusCuti?.[2] ?? 0}
         icon={<CircleXFilledIconSvg size={24} className={"text-danger"} />}
         title="Leave Rejected"
         description="to all employees"
@@ -117,7 +117,7 @@ export const AttendanceAdminLeaveStatisticCards: FC<
 
       {/* Card Pending Requests */}
       <StatisticCountCard
-        dataCount={dataStatusCuti?.[1]}
+        dataCount={dataStatusCuti?.[1] ?? 0}
         icon={<ClockIconFilledSvg size={28} className={"text-warning"} />}
         title="Pending Requests"
         description="awaiting approval"
@@ -125,7 +125,7 @@ export const AttendanceAdminLeaveStatisticCards: FC<
 
       {/* Card Employees */}
       <StatisticCountCard
-        dataCount={dataStatusPengajuan?.[0]}
+        dataCount={dataStatusPengajuan?.[0] ?? 0}
         icon={<UsersFilledIconSvg size={24} className={"text-accentblue"} />}
         title="Employees"
         description="already submitted for leave"

@@ -5,6 +5,11 @@ namespace App\Exports;
 use App\Services\GlobalService;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
+use App\Exports\TimesheetExport;
+use App\Exports\TimesheetMergedExport;
+
+use App\User;
+
 
 class AttendanceActivitiesExport implements WithMultipleSheets
 {
@@ -45,6 +50,22 @@ class AttendanceActivitiesExport implements WithMultipleSheets
             $sheets[] = new TaskActivitiesExport($this->from, $this->to, $this->multiple, $this->user_ids);
         }
         $sheets[] = new AttendancesExport($this->from, $this->to, $this->multiple, $this->user_ids);
+
+        // 🔥 ADD TIMESHEET SHEETS HERE
+        if ($this->multiple && count($this->user_ids)) {
+            foreach ($this->user_ids as $uid) {
+                $sheets[] = new TimesheetExport($this->from, $this->to, $uid);
+            }
+
+            $sheets[] = new TimesheetMergedExport($this->from, $this->to, $this->user_ids);
+        } else {
+            // single user (like exportAttendanceActivityUser)
+            $userId = auth()->id();
+            $userIdsSingle[] = $userId;
+            $sheets[] = new TimesheetExport($this->from, $this->to, $userId);
+            $sheets[] = new TimesheetMergedExport($this->from, $this->to, $userIdsSingle);
+
+        }
         return $sheets;
     }
 }

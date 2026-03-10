@@ -6,12 +6,16 @@ import { formatDateToLocale } from "lib/date-utils";
 import { objectToFormData, permissionWarningNotification } from "lib/helper";
 
 import {
+  GetShiftsDropdownData,
   IAddShiftPayload,
   IGetShiftSucceedResponse,
+  IGetShiftsDropdownParams,
+  IGetShiftsDropdownsSucceedResponse,
   IGetShiftsPaginateParams,
   IGetShiftsPaginateSucceedResponse,
   IUpdateShiftPayload,
   IUpdateShiftStatusPayload,
+  ShiftDetailDropdownData,
 } from "./attendance-shift.types";
 
 import { HttpRequestBaseSucceedResponse } from "types/common";
@@ -37,6 +41,25 @@ export class AttendanceShiftService {
     return await axiosClient.get<IGetShiftsPaginateSucceedResponse>(
       "/getShifts" + qs
     );
+  }
+
+  static async getShiftsDropdown(
+    hasFeature: boolean,
+    axiosClient: AxiosInstance,
+    params?: IGetShiftsDropdownParams
+  ): Promise<ShiftDetailDropdownData[]> {
+    if (!hasFeature) {
+      permissionWarningNotification("Mendapatkan", "Daftar Shift Kerja");
+      return [];
+    }
+
+    const qs = QueryString.stringify(params, { addQueryPrefix: true });
+
+    const res = await axiosClient.get<GetShiftsDropdownData>(
+      "/getShiftsDropdown" + qs
+    );
+
+    return res.data.data; // ⬅️ AMBIL ARRAY-NYA
   }
 
   /**

@@ -14,8 +14,9 @@ class Schedule extends Model
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    // Schedule.php
     public function shift()
     {
-        return $this->hasOne(Shift::class, 'id', 'shift_id');
+        return $this->belongsTo(Shift::class, 'shift_id', 'id');
     }
 }

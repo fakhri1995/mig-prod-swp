@@ -235,6 +235,15 @@ const ShiftAttendancePage: NextPage<ProtectedPageProps> = ({
         };
       },
     },
+    // {
+    //   title: "Company",
+    //   dataIndex: "company",
+    //   render: (text, record, index) => {
+    //     return {
+    //       children: <>{record?.company?.name || "-"}</>,
+    //     };
+    //   },
+    // },
     {
       title: "Working Hours",
       dataIndex: "work_time",
@@ -479,6 +488,7 @@ const ShiftAttendancePage: NextPage<ProtectedPageProps> = ({
 
       <AccessControl hasPermission={ATTENDANCE_SHIFT_ADD}>
         <DrawerShift
+          initProps={token}
           visible={isShowCreateDrawer}
           onvisible={setShowCreateDrawer}
         />
@@ -486,6 +496,7 @@ const ShiftAttendancePage: NextPage<ProtectedPageProps> = ({
 
       <AccessControl hasPermission={ATTENDANCE_SHIFT_UPDATE}>
         <DrawerShift
+          initProps={token}
           data={currentDataShift}
           visible={isShowUpdateDrawer}
           onvisible={setShowUpdateDrawer}

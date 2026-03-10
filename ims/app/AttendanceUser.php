@@ -23,4 +23,15 @@ class AttendanceUser extends Model
     {
         return $this->morphMany('App\File', 'fileable');
     }
+
+    public function verification()
+    {
+        return $this->hasOne(AttendanceVerification::class, 'attendance_user_id');
+    }
+
+    public function activities()
+    {
+        return $this->hasMany(AttendanceActivity::class, 'user_id', 'user_id');
+
+    }
 }

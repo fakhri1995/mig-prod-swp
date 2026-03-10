@@ -523,10 +523,10 @@ class AttendanceService{
 
     private function activityExport($from, $to, $attendance_form,$form_ids=[], $multiple = false, $user_ids = [])
     {
-        if (ob_get_level() > 0) {
-            ob_end_clean();
-        }
-        ob_start(); // and this
+        //if (ob_get_level() > 0) {
+        //    ob_end_clean();
+        //}
+        //ob_start(); // and this
         return Excel::download(new AttendanceActivitiesExport($from, $to, $attendance_form, $form_ids, $multiple, $user_ids), 'AttendanceActivityReport.xlsx', \Maatwebsite\Excel\Excel::XLSX);
         // return Excel::download(new AttendanceActivitiesExport($from, $to, $attendance_form, $form_ids, $multiple, $user_ids), 'AttendanceActivityReport.xlsx', \Maatwebsite\Excel\Excel::XLS);
     }
@@ -2321,6 +2321,8 @@ class AttendanceService{
                 $user_attendance->lat_check_in = $lat;
                 $user_attendance->check_in = $current_timestamp;
                 $user_attendance->is_wfo = $request->get('wfo', false);
+
+                // // check in radius 2km from company if is_wfo true
                 // if($user_attendance->is_wfo){
                 //     //check if check in is more than 2km than company or not
                 //     $company = Company::where('id', $company_id)->first();
@@ -2341,6 +2343,7 @@ class AttendanceService{
                 //     $distance = $angle * 6371000; //earth radius = 6371000
                 //     if($distance >= 2000) return ["success" => false, "message" => "Posisi lebih dari 2km dari alamat kantor", "status" => 200];
                 // }
+
                 $user_attendance->is_late = $is_late;
                 $user_attendance->checked_out_by_system = false;
                 $user_attendance->save();

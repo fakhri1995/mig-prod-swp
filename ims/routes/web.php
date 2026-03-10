@@ -43,6 +43,15 @@ $router->post('/resetPasswordOtp', 'LoginController@resetPasswordOtp');
 $router->post('/sendOtp', 'LoginController@sendOtp');
 $router->get('/validateOtp', 'LoginController@validateOtp');
 
+
+$router->get('/health-check', function () {
+    return response()->json([
+        'status' => 'ok',
+        'service' => 'lumen-app-swp',
+        'time' => date('Y-m-d H:i:s'),
+    ], 200);
+});
+
 $router->group(['middleware' => 'auth'], function ($router) {
     //Android Routes
     $router->get('/getMainAndroid', 'AndroidController@getMainAndroid');
@@ -908,6 +917,7 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->put('/updateShift', 'ShiftController@updateShift');
     $router->put('/updateShiftStatus', 'ShiftController@updateShiftStatus');
     $router->delete('/deleteShift', 'ShiftController@deleteShift');
+    $router->get('/getShiftsDropdown', 'ShiftController@getShiftsDropdown');
 
     // Schedule
     $router->get('/getSchedules', 'ScheduleController@getSchedules');

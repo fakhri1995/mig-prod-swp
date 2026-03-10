@@ -48,9 +48,11 @@ import {
   SIDEBAR_ATTENDANCE_SCHEDULE,
   SIDEBAR_ATTENDANCE_SHIFT,
   SIDEBAR_ATTENDANCE_VERIFICATION,
+  SIDEBAR_CHARGE_CODE,
   SIDEBAR_CLIENT_ATTENDANCE,
   SIDEBAR_CLIENT_DASHBOARD,
   SIDEBAR_CLIENT_PROJECT,
+  SIDEBAR_CLIENT_REQUEST,
   SIDEBAR_CMS,
   SIDEBAR_CMS_BLOG,
   SIDEBAR_CMS_CAREER,
@@ -83,6 +85,7 @@ import {
   SIDEBAR_RESUME,
   SIDEBAR_RESUME_DAFTAR_KANDIDAT,
   SIDEBAR_RESUME_ROLE_ASSESSMENT,
+  SIDEBAR_SERVICE_AGREEMENT,
   SIDEBAR_TALENT_POOL,
   SIDEBAR_TASK,
   SIDEBAR_TASK_ADMIN,
@@ -94,9 +97,6 @@ import {
   SIDEBAR_USER_GUEST,
   SIDEBAR_USER_REQUESTER,
   SIDEBAR_WORKDAY,
-  SIDEBAR_CHARGE_CODE,
-  SIDEBAR_SERVICE_AGREEMENT,
-  SIDEBAR_CLIENT_REQUEST
 } from "lib/features";
 
 import CmsNavIcon from "assets/vectors/icon-cms-nav.svg";
@@ -226,7 +226,7 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
       )}
 
       {/* Ticket */}
-      {(hasRole(ROLE_SUPER_ADMIN) || hasPermission(SIDEBAR_TICKET)) && (
+      {/* {(hasRole(ROLE_SUPER_ADMIN) || hasPermission(SIDEBAR_TICKET)) && (
         <Menu.Item
           key="2"
           title="Tickets"
@@ -237,10 +237,10 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             <p>Ticket</p>
           </Link>
         </Menu.Item>
-      )}
+      )} */}
 
       {/* Task: Admin Task, My Task */}
-      {hasPermission(SIDEBAR_TASK) && (
+      {/* {hasPermission(SIDEBAR_TASK) && (
         <SubMenu
           title="Task"
           key="20"
@@ -263,21 +263,76 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             </Menu.Item>
           )}
         </SubMenu>
-      )}
+      )} */}
 
       {/* Items */}
-      {hasPermission(SIDEBAR_ITEMS) && (
-        <Menu.Item
-          key="3"
-          icon={<ItemIconSvg />}
-          className="text-mono50"
-          title="Items"
-        >
-          <Link href="/items" legacyBehavior>
-            <p>Items</p>
-          </Link>
-        </Menu.Item>
-      )}
+      {/* <SubMenu
+        title="Hardware"
+        key="210"
+        icon={<ItemIconSvg />}
+        className="text-mono50"
+      >
+        {hasPermission(SIDEBAR_ITEMS) && (
+          <Menu.Item
+            key="3"
+            icon={<ItemIconSvg />}
+            className="text-mono50"
+            title="Items"
+          >
+            <Link href="/items" legacyBehavior>
+              <p>Items</p>
+            </Link>
+          </Menu.Item>
+        )}
+        {hasPermission(SIDEBAR_ITEMS) && (
+          <Menu.Item
+            key="120"
+            icon={<ItemIconSvg />}
+            className="text-mono50"
+            title="Hardware Rental"
+          >
+            <Link href="/hardwarerental" legacyBehavior>
+              <p>Hardware Rental</p>
+            </Link>
+          </Menu.Item>
+        )}
+        {hasPermission(SIDEBAR_ITEMS) && (
+          <Menu.Item
+            key="deliverynote"
+            icon={<ItemIconSvg />}
+            className="text-mono50"
+            title="Delivery Note"
+          >
+            <Link href="/hardware/deliverynote" legacyBehavior>
+              <p>Delivery Note</p>
+            </Link>
+          </Menu.Item>
+        )}
+        {hasPermission(SIDEBAR_ITEMS) && (
+          <Menu.Item
+            key="bast"
+            icon={<ItemIconSvg />}
+            className="text-mono50"
+            title="BAST"
+          >
+            <Link href="/hardware/bast" legacyBehavior>
+              <p>BAST</p>
+            </Link>
+          </Menu.Item>
+        )}
+        {hasPermission(SIDEBAR_ITEMS) && (
+          <Menu.Item
+            key="purchaseorder"
+            icon={<ItemIconSvg />}
+            className="text-mono50"
+            title="Purchase Order"
+          >
+            <Link href="/hardware/purchaseorder" legacyBehavior>
+              <p>Purchase Order</p>
+            </Link>
+          </Menu.Item>
+        )}
+      </SubMenu> */}
 
       {/* Company: Company Profile, Clients */}
       {hasPermission(SIDEBAR_COMPANY) && (
@@ -301,14 +356,14 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
               </Link>
             </Menu.Item>
           )}
-          {/* {hasPermission(SIDEBAR_WORKDAY) && (
+          {hasPermission(SIDEBAR_WORKDAY) && (
             <Menu.Item key="workdayschedule" className="text-mono50">
               <Link href="/company/workdayschedule" legacyBehavior>
                 <p>Workday Schedule</p>
               </Link>
             </Menu.Item>
-          )} */}
-          {hasPermission(SIDEBAR_CHARGE_CODE) && (
+          )}
+          {/* {hasPermission(SIDEBAR_CHARGE_CODE) && (
             <Menu.Item key="chargecodes" className="text-mono50">
               <Link href="/company/chargecode" legacyBehavior>
                 <p>Company Code</p>
@@ -325,14 +380,21 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
           {hasPermission(SIDEBAR_CLIENT_REQUEST) && (
             <Menu.Item key="clientrequest" className="text-mono50">
               <Link href="/company/clientrequest" legacyBehavior>
-                <p>Client Request</p>
+                <p>Service Request</p>
               </Link>
             </Menu.Item>
           )}
-          {/* {hasPermission(SIDEBAR_WORKDAY) && (
+          {hasPermission(SIDEBAR_WORKDAY) && (
             <Menu.Item key="talentmapping" className="text-mono50">
               <Link href="/company/talentmapping" legacyBehavior>
                 <p>Talent Mapping</p>
+              </Link>
+            </Menu.Item>
+          )}
+          {hasPermission(SIDEBAR_WORKDAY) && (
+            <Menu.Item key="letternumbering" className="text-mono50">
+              <Link href="/company/letternumbering" legacyBehavior>
+                <p>Letter Numbering</p>
               </Link>
             </Menu.Item>
           )} */}
@@ -340,7 +402,7 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
       )}
 
       {/* Project: Project Management, Admin Task */}
-      {hasPermission(SIDEBAR_PROJECT) && (
+      {/* {hasPermission(SIDEBAR_PROJECT) && (
         <SubMenu
           title="Project"
           key="project"
@@ -362,7 +424,7 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             </Menu.Item>
           )}
         </SubMenu>
-      )}
+      )} */}
 
       {/* Attendance: Activity Form, Admin Attendance, My Attendance, 
       Work Shift, Work Schedule, Leave/Day Off, Overtime */}
@@ -430,13 +492,48 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
               </Link>
             </Menu.Item>
           )}
-          {hasPermission(SIDEBAR_ATTENDANCE_VERIFICATION) && (
+          {/* {hasPermission(SIDEBAR_ATTENDANCE_VERIFICATION) && (
             <Menu.Item key="attendance/verification" className="text-mono50">
               <Link href="/attendance/verification" legacyBehavior>
                 <p>Verification</p>
               </Link>
             </Menu.Item>
           )}
+          {hasPermission(SIDEBAR_ATTENDANCE_VERIFICATION) && (
+            <Menu.Item key="absenceverification" className="text-mono50">
+              <Link href="/attendance/absenceverification" legacyBehavior>
+                <p>Absence Verification</p>
+              </Link>
+            </Menu.Item>
+          )}
+          {hasPermission(SIDEBAR_ATTENDANCE_VERIFICATION) && (
+            <Menu.Item key="mandaycalculation" className="text-mono50">
+              <Link href="/attendance/mandaycalculation" legacyBehavior>
+                <p>Manday Calculation</p>
+              </Link>
+            </Menu.Item>
+          )}
+          {hasPermission(SIDEBAR_ATTENDANCE_VERIFICATION) && (
+            <Menu.Item key="chargecoderecapitulation" className="text-mono50">
+              <Link href="/attendance/chargecoderecapitulation" legacyBehavior>
+                <p>Charge Code Recap</p>
+              </Link>
+            </Menu.Item>
+          )}
+          {hasPermission(SIDEBAR_ATTENDANCE_VERIFICATION) && (
+            <Menu.Item key="paysliprecapitulation" className="text-mono50">
+              <Link href="/attendance/paysliprecapitulation" legacyBehavior>
+                <p>Payslip Recap</p>
+              </Link>
+            </Menu.Item>
+          )}
+          {hasPermission(SIDEBAR_ATTENDANCE_VERIFICATION) && (
+            <Menu.Item key="invoicerecapitulation" className="text-mono50">
+              <Link href="/attendance/invoicerecapitulation" legacyBehavior>
+                <p>Invoice Recap</p>
+              </Link>
+            </Menu.Item>
+          )} */}
           {/* {hasPermission(EMPLOYEE_LEAVE_QUOTAS_GET) && (
             <Menu.Item key="attendance/report" className="text-mono50">
               <Link href="/attendance/report" legacyBehavior>
@@ -455,7 +552,7 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
       )}
 
       {/* My Application */}
-      {hasPermission(SIDEBAR_MY_APPLICATION) && (
+      {/* {hasPermission(SIDEBAR_MY_APPLICATION) && (
         <Menu.Item
           key="application"
           icon={<TaskIconSvg />}
@@ -466,10 +563,10 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             <p>My Application</p>
           </Link>
         </Menu.Item>
-      )}
+      )} */}
 
       {/* Public Talent Pool (Only used in shared talent pool link) */}
-      {(hasPermission(SIDEBAR_TALENT_POOL) || isPublic) && (
+      {/* {(hasPermission(SIDEBAR_TALENT_POOL) || isPublic) && (
         <SubMenu
           title="Talent"
           key="talent"
@@ -484,7 +581,7 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             </Menu.Item>
           )}
         </SubMenu>
-      )}
+      )} */}
 
       {/* Announcement */}
       {hasPermission(SIDEBAR_ANNOUNCEMENT) && (
@@ -568,13 +665,13 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
               </Link>
             </Menu.Item>
           )}
-          {hasPermission(SIDEBAR_EMPLOYEE_PAYSLIP) && (
+          {/* {hasPermission(SIDEBAR_EMPLOYEE_PAYSLIP) && (
             <Menu.Item key="employee-salary" className="text-mono50">
               <Link href="/admin/employees/payslip" legacyBehavior>
                 <p>Payslip</p>
               </Link>
             </Menu.Item>
-          )}
+          )} */}
         </SubMenu>
       )}
 
@@ -607,7 +704,7 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
       )}
 
       {/* Assets: Asset Types, Models, Vendors, Manufacturers, Relationship Type */}
-      {hasPermission(SIDEBAR_ASSET) && (
+      {/* {hasPermission(SIDEBAR_ASSET) && (
         <SubMenu
           title="Assets"
           key="8"
@@ -650,10 +747,10 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             </Menu.Item>
           )}
         </SubMenu>
-      )}
+      )} */}
 
       {/* Catalogue: Product */}
-      {hasPermission(SIDEBAR_ASSET) && (
+      {/* {hasPermission(SIDEBAR_ASSET) && (
         <SubMenu
           title="Catalogue"
           key="12"
@@ -668,9 +765,9 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             </Menu.Item>
           )}
         </SubMenu>
-      )}
+      )} */}
       {/* CMS: Careers, Message, Form Solution, Blog, Product */}
-      {hasPermission(SIDEBAR_CMS) && (
+      {/* {hasPermission(SIDEBAR_CMS) && (
         <SubMenu
           title="CMS"
           key="9"
@@ -714,10 +811,10 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             </Menu.Item>
           )}
         </SubMenu>
-      )}
+      )} */}
 
       {/* Resume: Role Assessment, Candidate List */}
-      {hasPermission(SIDEBAR_RESUME) && (
+      {/* {hasPermission(SIDEBAR_RESUME) && (
         <SubMenu
           title="Resume"
           key="10"
@@ -740,10 +837,10 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             </Menu.Item>
           )}
         </SubMenu>
-      )}
+      )} */}
 
       {/* Recruitment: Setup, Candidates, Talent Pool, Career Management */}
-      {hasPermission(SIDEBAR_RECRUITMENT) && (
+      {/* {hasPermission(SIDEBAR_RECRUITMENT) && (
         <SubMenu
           title="Recruitment"
           key="11"
@@ -780,10 +877,10 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             </Menu.Item>
           )}
         </SubMenu>
-      )}
+      )} */}
 
       {/* Contract: Contract, Invoice */}
-      {hasPermission(SIDEBAR_CONTRACT) && (
+      {/* {hasPermission(SIDEBAR_CONTRACT) && (
         <SubMenu
           title="Contract"
           key="contract"
@@ -805,7 +902,7 @@ export const LayoutMenu: FC<ILayoutMenu> = ({
             </Menu.Item>
           )}
         </SubMenu>
-      )}
+      )} */}
     </>
   );
 

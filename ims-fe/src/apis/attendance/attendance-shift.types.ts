@@ -13,8 +13,24 @@ export interface IGetShiftsPaginateParams {
   keyword?: string;
 }
 
+export interface IGetShiftsDropdownParams {
+  company_id?: number;
+}
+
 export type IGetShiftsPaginateSucceedResponse =
   HttpRequestWithDataSucceedResponse<GetShiftsPaginateData>;
+
+export type IGetShiftsDropdownsSucceedResponse =
+  HttpRequestWithDataSucceedResponse<GetShiftsDropdownData>;
+
+export interface GetShiftsDropdownData {
+  data: ShiftDetailDropdownData[];
+}
+
+export interface ShiftDetailDropdownData {
+  id: number;
+  title: string;
+}
 
 export interface GetShiftsPaginateData {
   current_page: number;

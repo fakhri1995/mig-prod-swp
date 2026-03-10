@@ -83,7 +83,7 @@ class Kernel extends ConsoleKernel
         // $schedule->command(SetOverdueTasks::class)->cron('* * * * *')->runInBackground();
         $schedule->command(SearchGeoLocation::class)->cron('0 12 * * *')->runInBackground();
         // $schedule->command(GenerateOneHourLeftTaskNotification::class)->cron('* * * * *')->runInBackground();
-        $schedule->command(AutoCheckOutAttendance::class)->cron('59 23 * * *')->runInBackground();
+        //$schedule->command(AutoCheckOutAttendance::class)->cron('59 23 * * *')->runInBackground();
         $schedule->command(GenerateDailyTask::class)->cron('0 0 * * *')->runInBackground();
         $schedule->command(GenerateWeeklyTask::class)->cron('0 0 * * 1')->runInBackground();
         $schedule->command(GenerateTwicePerMonthTask::class)->cron('0 0 1,15 * *')->runInBackground();

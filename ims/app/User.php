@@ -91,12 +91,23 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         return $this->belongsToMany(ProjectTask::class, 'project_tasks_staffs');
     }
 
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class);
+    }
+
     public function schedule()
     {
         return $this->hasMany(Schedule::class);
     }
+    
     public function clientRequestsAsPIC()
-{
-    return $this->hasMany(ClientRequest::class, 'internal_pic_id');
-}
+    {
+        return $this->hasMany(ClientRequest::class, 'internal_pic_id');
+    }
+
+    public function attendances()
+    {
+        return $this->hasMany(AttendanceUser::class, 'user_id', 'id');
+    }
 }

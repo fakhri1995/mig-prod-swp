@@ -33,6 +33,13 @@ class ShiftController extends Controller
         return response()->json($response, $response['status']);
     }
 
+    public function getShiftsDropdown(Request $request){
+        $route_name = "SHIFT_GET_DROPDOWN";
+
+        $response = $this->shiftService->getShiftsDropdown($request, $route_name);
+        return response()->json($response, $response['status']);
+    }
+
     public function addShift(Request $request){
         $route_name = "SHIFT_ADD";
 

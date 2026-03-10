@@ -1,6 +1,7 @@
 import {
   Checkbox,
   DatePicker,
+  Empty,
   Form,
   Input,
   Select,
@@ -25,8 +26,13 @@ import {
   ATTENDANCE_SHIFTS_GET,
   ATTENDANCE_SHIFT_ADD,
   ATTENDANCE_SHIFT_UPDATE,
+  COMPANY_CLIENTS_GET,
 } from "lib/features";
-import { notificationError, notificationSuccess } from "lib/helper";
+import {
+  notificationError,
+  notificationSuccess,
+  permissionWarningNotification,
+} from "lib/helper";
 
 import { AttendanceShiftService } from "apis/attendance/attendance-shift.service";
 import {
@@ -40,10 +46,16 @@ import DrawerCore from "../drawerCore";
 interface IDrawerShift {
   visible: boolean;
   onvisible: Dispatch<SetStateAction<boolean>>;
+  initProps: string;
   data?: ShiftDetailData;
 }
 
-const DrawerShift: FC<IDrawerShift> = ({ visible, onvisible, data = null }) => {
+const DrawerShift: FC<IDrawerShift> = ({
+  visible,
+  onvisible,
+  data = null,
+  initProps,
+}) => {
   /**
    * Dependencies
    */
@@ -58,7 +70,8 @@ const DrawerShift: FC<IDrawerShift> = ({ visible, onvisible, data = null }) => {
 
   const isAllowedToAddShift = hasPermission(ATTENDANCE_SHIFT_ADD);
   const isAllowedToUpdateShift = hasPermission(ATTENDANCE_SHIFT_UPDATE);
-
+  const [companyList, setCompanyList] = useState([]);
+  const [loadingGetCompany, setLoadingGetCompany] = useState(false);
   const [instanceForm] = Form.useForm();
 
   //1. USE STATE
@@ -74,7 +87,7 @@ const DrawerShift: FC<IDrawerShift> = ({ visible, onvisible, data = null }) => {
 
   const [disableJamKerja, setDisableJamKerja] = useState(false);
   const [valueShiftCheckbox, setValueShiftCheckbox] = useState(false);
-
+  const isAllowedToGetCompanyClient = hasPermission(COMPANY_CLIENTS_GET);
   // 2. USE EFFECT
   // 2.1. set initial dataShift from data
   useEffect(() => {
@@ -86,6 +99,7 @@ const DrawerShift: FC<IDrawerShift> = ({ visible, onvisible, data = null }) => {
         start_break: data?.start_break?.slice(0, 5),
         end_break: data?.end_break?.slice(0, 5),
       });
+
       if (
         data?.start_at?.slice(0, 5) == "00:00" &&
         data?.end_at?.slice(0, 5) == "00:00"
@@ -116,6 +130,7 @@ const DrawerShift: FC<IDrawerShift> = ({ visible, onvisible, data = null }) => {
   };
 
   const handleClose = () => {
+    instanceForm.resetFields();
     setDataShift({
       id: 0,
       title: "",
@@ -169,6 +184,30 @@ const DrawerShift: FC<IDrawerShift> = ({ visible, onvisible, data = null }) => {
       },
     }
   );
+
+  useEffect(() => {
+    if (!isAllowedToGetCompanyClient) {
+      permissionWarningNotification("Get", "Company Client");
+      // setloaddatatable(false);
+      return;
+    }
+    setLoadingGetCompany(true);
+    fetch(
+      `${process.env.NEXT_PUBLIC_BACKEND_URL}/getCompanyClientList?with_mig=true`,
+      {
+        method: `GET`,
+        headers: {
+          Authorization: JSON.parse(initProps),
+          "Content-Type": "application/json",
+        },
+      }
+    )
+      .then((res) => res.json())
+      .then((res2) => {
+        setCompanyList(res2.data);
+        setLoadingGetCompany(false);
+      });
+  }, []);
 
   return (
     <DrawerCore

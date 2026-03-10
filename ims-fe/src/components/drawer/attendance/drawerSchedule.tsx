@@ -58,7 +58,10 @@ import {
 import { AttendanceScheduleService } from "apis/attendance";
 import { IAddSchedulePayload } from "apis/attendance/attendance-schedule.types";
 import { AttendanceShiftService } from "apis/attendance/attendance-shift.service";
-import { IGetShiftsPaginateParams } from "apis/attendance/attendance-shift.types";
+import {
+  IGetShiftsPaginateParams,
+  ShiftDetailDropdownData,
+} from "apis/attendance/attendance-shift.types";
 import { GetCompanyClientListData } from "apis/company";
 import {
   AgentService,
@@ -119,15 +122,9 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
       is_enabled: 1,
     });
 
-  const [shiftFilterParams, setShiftFilterParams] =
-    useState<IGetShiftsPaginateParams>({
-      page: 1,
-      rows: 10,
-      keyword: "",
-    });
+  const [shiftCompanyId, setShiftCompanyId] = useState<number | null>(null);
 
   const [dataAgents, setDataAgents] = useState([]);
-  const [dataShifts, setDataShifts] = useState([]);
   const [selectedAgents, setSelectedAgents] = useState([]);
   const [isMaxAgents, setIsMaxAgents] = useState(false);
   const [isRepetition, setRepetition] = useState(false);
@@ -148,7 +145,8 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
         agentFilterParams
       ),
     {
-      enabled: isAllowedToGetAgents && visible,
+      enabled:
+        isAllowedToGetAgents && visible && !!agentFilterParams.company_id,
       select: (response: AxiosResponse<IGetAgentsPaginateSucceedResponse>) => {
         return response.data.data;
       },
@@ -164,35 +162,19 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
     }
   );
 
-  const {
-    data: dataRawShifts,
-    isLoading: loadingShifts,
-    refetch: refetchShifts,
-  } = useQuery(
-    [ATTENDANCE_SHIFTS_GET, shiftFilterParams],
+  const { data: dataShifts = [], isLoading: loadingShifts } = useQuery<
+    ShiftDetailDropdownData[]
+  >(
+    [ATTENDANCE_SHIFTS_GET, shiftCompanyId],
     () =>
-      AttendanceShiftService.getShifts(
+      AttendanceShiftService.getShiftsDropdown(
         isAllowedToGetShifts,
         axiosClient,
-        shiftFilterParams
+        { company_id: shiftCompanyId }
       ),
     {
-      enabled: isAllowedToGetShifts && visible,
-      select: (response) => response.data.data,
-      onSuccess: (data) => {
-        setLockScroll(false);
-        if (shiftFilterParams.page == 1) {
-          setDataShifts(data.data);
-        } else {
-          if (data.data.length > 0) {
-            let updatedData = [...dataShifts, ...data.data];
-            setDataShifts(updatedData);
-          } else {
-            setLockScroll(true);
-          }
-        }
-      },
-      onError: (error) => {
+      enabled: isAllowedToGetShifts && visible && !!shiftCompanyId,
+      onError: () => {
         notificationError({
           message: "Failed to get list of shift.",
         });
@@ -217,11 +199,7 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
     setIsMaxAgents(false);
     onvisible(false);
     setAgentFilterParams({ page: 1, rows: 10, name: "", company_id: null });
-    setShiftFilterParams({
-      page: 1,
-      rows: 10,
-      keyword: "",
-    });
+    setShiftCompanyId(null);
     setLockScroll(false);
   };
 
@@ -358,6 +336,7 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
 
   // console.log({ dataSchedule });
   // console.log({ selectedAgents });
+  const isCompanySelected = !!agentFilterParams.company_id;
 
   return (
     <DrawerCore
@@ -434,8 +413,11 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
                         suffix={<SearchOutlined />}
                         placeholder="Search Employee Name.."
                         onChange={onChangeSearchAgents}
-                        disabled={!isAllowedToGetAgents}
+                        disabled={
+                          !isAllowedToGetAgents || !agentFilterParams.company_id
+                        }
                       />
+
                       <div className="w-full ">
                         <Select
                           allowClear
@@ -447,6 +429,33 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
                             setAgentFilterParams((prev) => ({
                               ...prev,
                               company_id: value,
+                              page: 1,
+                            }));
+                            setShiftCompanyId(value);
+                            // setDataShifts([]);
+                            setDataAgents([]);
+                            setSelectedAgents([]);
+                            setTotalAgents(0);
+                            setDataSchedule((prev) => ({
+                              ...prev,
+                              user_ids: [],
+                              shift_id: null,
+                            }));
+                          }}
+                          onClear={() => {
+                            setShiftCompanyId(null);
+                            // setDataShifts([]);
+                            setDataAgents([]);
+                            setSelectedAgents([]);
+                            setTotalAgents(0);
+                            setAgentFilterParams((prev) => ({
+                              ...prev,
+                              company_id: null,
+                            }));
+                            setDataSchedule((prev) => ({
+                              ...prev,
+                              user_ids: [],
+                              shift_id: null,
                             }));
                           }}
                           optionFilterProp="children"
@@ -471,113 +480,123 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
                         </Select>
                       </div>
                     </div>
-                    <div className="flex justify-between items-center gap-2">
-                      <p className="mig-caption--bold text-mono30">
-                        List of Employee
-                      </p>
-                      {selectedAgents?.length < agentFilterParams?.rows ? (
-                        <button
-                          className="mig-caption--bold text-primary100 bg-transparent 
+                    {isCompanySelected && (
+                      <div className="flex justify-between items-center gap-2">
+                        <p className="mig-caption--bold text-mono30">
+                          List of Employee
+                        </p>
+                        {selectedAgents?.length < agentFilterParams?.rows ? (
+                          <button
+                            className="mig-caption--bold text-primary100 bg-transparent 
                         hover:opacity-75"
-                          onClick={handleSelectAll}
-                          type="button"
-                        >
-                          Select All
-                        </button>
-                      ) : (
-                        <button
-                          className="mig-caption--bold text-primary100 bg-transparent 
+                            onClick={handleSelectAll}
+                            type="button"
+                          >
+                            Select All
+                          </button>
+                        ) : (
+                          <button
+                            className="mig-caption--bold text-primary100 bg-transparent 
                         hover:opacity-75"
-                          onClick={handleUnselectAll}
-                          type="button"
-                        >
-                          Deselect All
-                        </button>
-                      )}
-                    </div>
-
-                    <Table
-                      rowKey={(record) => record.id}
-                      className="tableTalentCandidate"
-                      dataSource={dataAgents}
-                      loading={loadingAgents}
-                      pagination={{
-                        defaultCurrent: 1,
-                        current: agentFilterParams.page,
-                        pageSize: agentFilterParams.rows,
-                        total: totalAgents,
-                        showSizeChanger: false,
-                        simple: true,
-                        // pageSizeOptions: [10, 20],
-                        // showTotal: (total, range) =>
-                        //   `Showing ${range[0]}-${range[1]} of ${total} items`,
-                      }}
-                      onChange={(pagination, filters, sorter) => {
-                        setAgentFilterParams((prev) => ({
-                          ...prev,
-                          page: pagination.current,
-                          rows: pagination.pageSize,
-                        }));
-                      }}
-                      onRow={(record, idx) => {
-                        return {
-                          onClick: () => {
-                            const isChecked = selectedAgents.some(
-                              (selected) => selected?.id === record?.id
-                            );
-                            handleSelect(record, isChecked ? false : true);
-                          },
-                        };
-                      }}
-                      columns={[
-                        {
-                          title: undefined,
-                          dataIndex: "candidate",
-                          key: "candidate",
-                          render: (_, record, cardIdx) => {
-                            const isChecked = selectedAgents.some(
-                              (item) => item.id === record.id
-                            );
-                            return (
-                              <div
-                                className={`p-3 relative hover:bg-backdrop rounded-md flex gap-2
+                            onClick={handleUnselectAll}
+                            type="button"
+                          >
+                            Deselect All
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {!agentFilterParams.company_id ? (
+                      <div className="flex items-center gap-2 bg-secondary100 bg-opacity-10 px-4 py-3 rounded-md">
+                        <InfoCircleIconSvg color="#00589F" size={18} />
+                        <p className="mig-caption--medium text-secondary100">
+                          Please select a company first to see employee list
+                        </p>
+                      </div>
+                    ) : (
+                      <Table
+                        rowKey={(record) => record.id}
+                        className="tableTalentCandidate"
+                        dataSource={dataAgents}
+                        loading={loadingAgents}
+                        pagination={{
+                          defaultCurrent: 1,
+                          current: agentFilterParams.page,
+                          pageSize: agentFilterParams.rows,
+                          total: totalAgents,
+                          showSizeChanger: false,
+                          simple: true,
+                          // pageSizeOptions: [10, 20],
+                          // showTotal: (total, range) =>
+                          //   `Showing ${range[0]}-${range[1]} of ${total} items`,
+                        }}
+                        onChange={(pagination, filters, sorter) => {
+                          setAgentFilterParams((prev) => ({
+                            ...prev,
+                            page: pagination.current,
+                            rows: pagination.pageSize,
+                          }));
+                        }}
+                        onRow={(record, idx) => {
+                          return {
+                            onClick: () => {
+                              const isChecked = selectedAgents.some(
+                                (selected) => selected?.id === record?.id
+                              );
+                              handleSelect(record, isChecked ? false : true);
+                            },
+                          };
+                        }}
+                        columns={[
+                          {
+                            title: undefined,
+                            dataIndex: "candidate",
+                            key: "candidate",
+                            render: (_, record, cardIdx) => {
+                              const isChecked = selectedAgents.some(
+                                (item) => item.id === record.id
+                              );
+                              return (
+                                <div
+                                  className={`p-3 relative hover:bg-backdrop rounded-md flex gap-2
                               items-center mb-2 border border-mono100 cursor-pointer ${
                                 isChecked ? "bg-backdrop" : "bg-transparent"
                               }`}
-                              >
-                                <div className="flex w-11/12 items-center gap-2">
-                                  <img
-                                    src={generateStaticAssetUrl(
-                                      record?.profile_image?.link
-                                    )}
-                                    alt="profile image"
-                                    className="w-8 h-8 rounded-full object-cover"
-                                  />
-                                  {/* </div> */}
-                                  <div className="flex flex-col ">
-                                    <p className="mig-body">{record?.name}</p>
-                                    <p className="mig-caption text-neutrals90">
-                                      {record.position ?? "-"}
-                                    </p>
+                                >
+                                  <div className="flex w-11/12 items-center gap-2">
+                                    <img
+                                      src={generateStaticAssetUrl(
+                                        record?.profile_image?.link
+                                      )}
+                                      alt="profile image"
+                                      className="w-8 h-8 rounded-full object-cover"
+                                    />
+                                    {/* </div> */}
+                                    <div className="flex flex-col ">
+                                      <p className="mig-body">{record?.name}</p>
+                                      <p className="mig-caption text-neutrals90">
+                                        {record.position ?? "-"}
+                                      </p>
+                                    </div>
                                   </div>
+                                  <Checkbox
+                                    key={record.id}
+                                    value={record}
+                                    checked={isChecked}
+                                    onChange={(e) =>
+                                      handleSelect(
+                                        e.target.value,
+                                        e.target.checked
+                                      )
+                                    }
+                                  />
                                 </div>
-                                <Checkbox
-                                  key={record.id}
-                                  value={record}
-                                  checked={isChecked}
-                                  onChange={(e) =>
-                                    handleSelect(
-                                      e.target.value,
-                                      e.target.checked
-                                    )
-                                  }
-                                />
-                              </div>
-                            );
+                              );
+                            },
                           },
-                        },
-                      ]}
-                    />
+                        ]}
+                      />
+                    )}
                   </div>
                 </Collapse.Panel>
               </Collapse>
@@ -645,25 +664,25 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
               <div className="flex gap-2 items-center ">
                 <AsyncSelect
                   allowClear
+                  className="mb-2"
+                  lock={true}
+                  // atau false
+                  setFilterParams={() => {}} // dummy function
                   value={dataSchedule.shift_id}
-                  placeholder="Select Shift"
-                  disabled={!isAllowedToGetShifts}
-                  className=" mb-2"
-                  lock={lockScroll}
-                  setFilterParams={setShiftFilterParams}
-                  onChange={(value, option) => {
+                  placeholder={
+                    shiftCompanyId ? "Select Shift" : "Select company first"
+                  }
+                  disabled={!shiftCompanyId || !isAllowedToGetShifts}
+                  data={dataShifts?.map((item) => ({
+                    id: item.id,
+                    name: item.title, // ⬅️ INI KUNCI UTAMANYA
+                  }))}
+                  onChange={(value) => {
                     setDataSchedule((prev) => ({
                       ...prev,
                       shift_id: value,
                     }));
                   }}
-                  data={dataShifts?.map((item) => ({
-                    ...item,
-                    name: `${item?.title} (${item?.start_at?.slice(
-                      0,
-                      5
-                    )} - ${item?.end_at?.slice(0, 5)})`,
-                  }))}
                 />
               </div>
             </Form.Item>

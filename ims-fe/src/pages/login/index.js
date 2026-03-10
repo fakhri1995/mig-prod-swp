@@ -107,6 +107,7 @@ export default function Home({ initProps }) {
           ]}
         >
           <Input
+          style={{ fontSize: 16 }}
             // prefix={<UserOutlined className="site-form-item-icon" />}
             name="email"
             value={formdata}
@@ -126,6 +127,7 @@ export default function Home({ initProps }) {
           style={{ marginBottom: `2rem` }}
         >
           <Input.Password
+          style={{ fontSize: 16 }}
             // prefix={<LockOutlined className="site-form-item-icon" />}
             name="password"
             value={formdata}
