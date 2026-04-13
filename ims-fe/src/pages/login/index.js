@@ -81,7 +81,7 @@ export default function Home({ initProps }) {
   return (
     <AuthScreen>
       <div className="pb-8">
-        <BrandLogo />
+        <BrandLogo isCenter={true} />
       </div>
       <Form
         name="email"
@@ -107,7 +107,7 @@ export default function Home({ initProps }) {
           ]}
         >
           <Input
-          style={{ fontSize: 16 }}
+            style={{ fontSize: 16 }}
             // prefix={<UserOutlined className="site-form-item-icon" />}
             name="email"
             value={formdata}
@@ -127,7 +127,7 @@ export default function Home({ initProps }) {
           style={{ marginBottom: `2rem` }}
         >
           <Input.Password
-          style={{ fontSize: 16 }}
+            style={{ fontSize: 16 }}
             // prefix={<LockOutlined className="site-form-item-icon" />}
             name="password"
             value={formdata}

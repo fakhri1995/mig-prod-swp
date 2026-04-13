@@ -23,7 +23,13 @@ import { AxiosResponse } from "axios";
 import moment from "moment";
 import Image from "next/image";
 import { useRouter } from "next/router";
-import React, { Dispatch, FC, SetStateAction, useState } from "react";
+import React, {
+  Dispatch,
+  FC,
+  SetStateAction,
+  useEffect,
+  useState,
+} from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 
 import AsyncSelect from "components/AsyncSelect";
@@ -47,6 +53,7 @@ import {
   ATTENDANCE_SCHEDULE_ADD,
   ATTENDANCE_SHIFTS_GET,
   COMPANY_CLIENTS_GET,
+  SHIFT_GET_DROPDOWN,
 } from "lib/features";
 import {
   generateStaticAssetUrl,
@@ -75,12 +82,14 @@ interface IDrawerSchedule {
   visible: boolean;
   onvisible: Dispatch<SetStateAction<boolean>>;
   companyList: GetCompanyClientListData[];
+  companyId: number;
 }
 
 const DrawerSchedule: FC<IDrawerSchedule> = ({
   visible,
   onvisible,
   companyList,
+  companyId,
 }) => {
   /**
    * Dependencies
@@ -97,6 +106,7 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
 
   const isAllowedToGetAgents = hasPermission(AGENTS_GET);
   const isAllowedToGetShifts = hasPermission(ATTENDANCE_SHIFTS_GET);
+  const isAllowedToGetShiftsDropdown = hasPermission(SHIFT_GET_DROPDOWN);
   const isAllowedToAddSchedule = hasPermission(ATTENDANCE_SCHEDULE_ADD);
   const isAllowedToGetCompanyList = hasPermission(COMPANY_CLIENTS_GET);
 
@@ -130,6 +140,17 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
   const [isRepetition, setRepetition] = useState(false);
   const [lockScroll, setLockScroll] = useState(false);
   const [totalAgents, setTotalAgents] = useState(0);
+
+  useEffect(() => {
+    if (companyId) {
+      setAgentFilterParams((prev) => ({
+        ...prev,
+        company_id: companyId,
+      }));
+
+      setShiftCompanyId(companyId);
+    }
+  }, [companyId]);
 
   // 2. USE EFFECT
   const {
@@ -168,12 +189,12 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
     [ATTENDANCE_SHIFTS_GET, shiftCompanyId],
     () =>
       AttendanceShiftService.getShiftsDropdown(
-        isAllowedToGetShifts,
+        isAllowedToGetShiftsDropdown,
         axiosClient,
         { company_id: shiftCompanyId }
       ),
     {
-      enabled: isAllowedToGetShifts && visible && !!shiftCompanyId,
+      enabled: isAllowedToGetShiftsDropdown && visible && !!shiftCompanyId,
       onError: () => {
         notificationError({
           message: "Failed to get list of shift.",
@@ -422,7 +443,8 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
                         <Select
                           allowClear
                           showSearch
-                          disabled={!isAllowedToGetCompanyList}
+                          value={agentFilterParams.company_id ?? undefined}
+                          disabled={!isAllowedToGetCompanyList || !!companyId}
                           placeholder="Select Company"
                           style={{ width: `100%` }}
                           onChange={(value) => {
@@ -672,7 +694,7 @@ const DrawerSchedule: FC<IDrawerSchedule> = ({
                   placeholder={
                     shiftCompanyId ? "Select Shift" : "Select company first"
                   }
-                  disabled={!shiftCompanyId || !isAllowedToGetShifts}
+                  disabled={!shiftCompanyId || !isAllowedToGetShiftsDropdown}
                   data={dataShifts?.map((item) => ({
                     id: item.id,
                     name: item.title, // ⬅️ INI KUNCI UTAMANYA

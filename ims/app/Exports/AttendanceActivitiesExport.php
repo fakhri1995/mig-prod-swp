@@ -43,13 +43,10 @@ class AttendanceActivitiesExport implements WithMultipleSheets
         $sheets = [];
         $access_activities = $this->globalService->checkRoute('ATTENDANCE_ACTIVITIES_GET');
         $access_task = $this->globalService->checkRoute('ATTENDANCE_TASK_ACTIVITIES_GET');
-        if($access_activities["success"] === true) {
-            $sheets[] = new ActivitiesExport($this->from, $this->to, $this->attendance_form, $this->form_ids, $this->multiple, $this->user_ids);
-        }
-        if($access_task["success"] === true) {
-            $sheets[] = new TaskActivitiesExport($this->from, $this->to, $this->multiple, $this->user_ids);
-        }
-        $sheets[] = new AttendancesExport($this->from, $this->to, $this->multiple, $this->user_ids);
+        // if($access_activities["success"] === true) {
+        //     $sheets[] = new ActivitiesExport($this->from, $this->to, $this->attendance_form, $this->form_ids, $this->multiple, $this->user_ids);
+        // }
+
 
         // 🔥 ADD TIMESHEET SHEETS HERE
         if ($this->multiple && count($this->user_ids)) {
@@ -66,6 +63,11 @@ class AttendanceActivitiesExport implements WithMultipleSheets
             $sheets[] = new TimesheetMergedExport($this->from, $this->to, $userIdsSingle);
 
         }
+
+        if($access_task["success"] === true) {
+            $sheets[] = new TaskActivitiesExport($this->from, $this->to, $this->multiple, $this->user_ids);
+        }
+        $sheets[] = new AttendancesExport($this->from, $this->to, $this->multiple, $this->user_ids);
         return $sheets;
     }
 }

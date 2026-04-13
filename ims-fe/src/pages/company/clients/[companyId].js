@@ -133,6 +133,8 @@ const ClientDetail2 = ({ initProps, dataProfile, sidemenu, companyid }) => {
     check_in_time: null,
     autocheckout: null,
     role: "",
+    lat_address: "",
+    long_address: "",
     induk_level_1_count: "",
     induk_level_2_count: "",
     induk_level_3_count: "",
@@ -440,6 +442,8 @@ const ClientDetail2 = ({ initProps, dataProfile, sidemenu, companyid }) => {
       delete updatePayload["image_logo"];
     }
 
+    console.log("updatePayload ", updatePayload);
+
     CompanyService.update(axiosClient, updatePayload)
       .then((response) => {
         const res2 = response.data;
@@ -602,6 +606,7 @@ const ClientDetail2 = ({ initProps, dataProfile, sidemenu, companyid }) => {
         var temp2 = rt.pathname.split("/").slice(1);
         temp2[temp2.length - 1] = res2.data?.name ?? "-";
         setpatharr(temp2);
+        console.log("res2.data", res2.data);
         setrawdata(res2.data);
         setdisplaydata({
           id: res2.data.id,
@@ -620,6 +625,8 @@ const ClientDetail2 = ({ initProps, dataProfile, sidemenu, companyid }) => {
           fax: res2.data.fax,
           email: res2.data.email,
           website: res2.data.website,
+          lat_address: res2.data.lat_address,
+          long_address: res2.data.long_address,
           check_in_time: res2.data?.check_in_time ?? null,
           autocheckout: res2.data?.autocheckout ?? null,
         });
@@ -1175,6 +1182,43 @@ const ClientDetail2 = ({ initProps, dataProfile, sidemenu, companyid }) => {
                       </div>
                     )}
                   </div>
+                  <div className="flex flex-col mb-5">
+                    <Label>Latitude</Label>
+                    {editable ? (
+                      <Input
+                        name="lat_address"
+                        onChange={onChangeInput}
+                        defaultValue={rawdata?.lat_address || "-"}
+                      ></Input>
+                    ) : (
+                      <p className="mb-0">{rawdata?.lat_address ?? "-"}</p>
+                    )}
+                  </div>
+                  <div className="flex flex-col mb-5">
+                    <Label>Longitude</Label>
+                    {editable ? (
+                      <Input
+                        name="long_address"
+                        onChange={onChangeInput}
+                        defaultValue={rawdata?.long_address || "-"}
+                      ></Input>
+                    ) : (
+                      <p className="mb-0">{rawdata?.long_address ?? "-"}</p>
+                    )}
+                  </div>
+                  <div className="flex flex-col mb-5">
+                    <Label>Radius</Label>
+                    {editable ? (
+                      <Input
+                        name="range_radius"
+                        onChange={onChangeInput}
+                        defaultValue={rawdata?.range_radius || "-"}
+                      ></Input>
+                    ) : (
+                      <p className="mb-0">{rawdata?.range_radius ?? "-"}</p>
+                    )}
+                  </div>
+
                   <div className="flex flex-col mb-5">
                     <Label>Auto Check-Out</Label>
                     {editable ? (

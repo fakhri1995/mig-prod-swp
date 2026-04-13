@@ -199,6 +199,63 @@ export class AttendanceService {
     return result;
   }
 
+  static async exportShiftData(
+    axiosClient: AxiosInstance,
+    criteria: AttendanceExportExcelDataCriteria
+  ): Promise<AttendanceExportExcelDataResult | Error> {
+    /** NOTE: we need to add `to` a day to include today's activities */
+    const [formattedFrom, formattedTo] = [
+      criteria.from,
+      addDays(new Date(criteria.to), 1),
+    ].map((value) => formatDateToLocale(value, "yyyy-MM-dd"));
+
+    const qsParam: any = {
+      ...criteria,
+      from: formattedFrom,
+      to: formattedTo,
+    };
+
+    // if (criteria.user_ids) {
+    //   qsParam["user_ids"] = `[${criteria.user_ids.join(",")}]`;
+    // }
+
+    const querySearch = QueryString.stringify(qsParam, {
+      addQueryPrefix: true,
+      arrayFormat: "brackets",
+    });
+
+    const endpoint = "/exportSchedules";
+
+    const result: AttendanceExportExcelDataResult = {
+      file: null,
+      fileName: "",
+    };
+
+    try {
+      const response = await axiosClient.get(endpoint + querySearch, {
+        responseType: "blob",
+        headers: {
+          "Content-Type":
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        },
+      });
+
+      const fileNamePrefix = "all";
+      const fileName = "schedules_data-".concat(
+        formatDateToLocale(Date.now(), "yyyy-MM-dd"),
+        ".xlsx"
+      );
+      result.file = new Blob([response.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      result.fileName = fileNamePrefix.concat("-", fileName);
+    } catch (error) {
+      return error;
+    }
+
+    return result;
+  }
+
   static async exportPdfData(
     axiosClient: AxiosInstance,
     criteria: AttendanceExportPdfDataCriteria

@@ -5,6 +5,8 @@ import { objectToFormData, permissionWarningNotification } from "lib/helper";
 
 import {
   CreateAgentPayload,
+  IGetAgentsListDropdownParams,
+  IGetAgentsListDropdownSucceedResponse,
   IGetAgentsPaginateParams,
   IGetAgentsPaginateSucceedResponse,
   UpdateAgentDetailPayload,
@@ -71,6 +73,23 @@ export class AgentService {
 
     return await axiosClient.get<IGetAgentsPaginateSucceedResponse>(
       "/getAgentList" + qs
+    );
+  }
+
+  static async getAgentListDropdown(
+    hasFeature: boolean,
+    axiosClient: AxiosInstance,
+    params?: IGetAgentsListDropdownParams
+  ) {
+    if (!hasFeature) {
+      permissionWarningNotification("Mendapatkan", "Daftar Agent");
+      return;
+    }
+
+    const qs = QueryString.stringify(params, { addQueryPrefix: true });
+
+    return await axiosClient.get<IGetAgentsListDropdownSucceedResponse>(
+      "/getAgentListDropdown" + qs
     );
   }
 }

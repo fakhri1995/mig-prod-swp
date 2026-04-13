@@ -259,7 +259,7 @@ class AttendanceController extends Controller
     {
         $route_name = "ATTENDANCE_TOGGLE_SET";
 
-        $response = $this->attendanceService->setAttendanceToggle($request, $route_name);
+        $response = $this->attendanceService->setAttendanceToggle($request, $route_name, false);
         return response()->json($response, $response['status']);
     }
 
@@ -267,7 +267,7 @@ class AttendanceController extends Controller
     {
         $route_name = "ATTENDANCE_TOGGLE_SET";
 
-        $response = $this->attendanceService->setAttendanceToggleMobile($request, $route_name);
+        $response = $this->attendanceService->setAttendanceToggle($request, $route_name, true);
         return response()->json($response, $response['status']);
     }
 
@@ -499,6 +499,15 @@ class AttendanceController extends Controller
         return response()->json($response, $response['status']);
     }
 
+    public function getAttendanceStatusVerifications(Request $request)
+    {
+        $route_name = "ATTENDANCE_STATUS_VERIFICATION";
+
+        $response = $this->attendanceService->getAttendanceStatusVerifications($request, $route_name);
+        return response()->json($response, $response['status']);
+    }
+    
+
     public function exportAttendanceRecap(Request $request)
     {
         $route_name = "ATTENDANCE_EXPORT_GET";
@@ -506,5 +515,80 @@ class AttendanceController extends Controller
         $response = $this->attendanceService->exportAttendanceRecap($request, $route_name);
         if(!$response['success']) return response()->json($response, $response['status']);
         return $response['data'];
+    }
+
+    public function exportTimesheetUser(Request $request)
+    {
+        $route_name = "ATTENDANCE_EXPORT_GET";
+
+        $response = $this->attendanceService->exportTimesheetUser($request, $route_name);
+
+        if (!$response['success']) {
+            return response()->json($response, $response['status']);
+        }
+
+        return $response['data'];
+    }
+
+
+    public function checkRadius(Request $request)
+    {
+        try {
+
+            $lat = $request->get('lat');
+            $long = $request->get('long');
+
+            $user = auth()->user();
+            $company_id = $user->company_id;
+
+            if(!$lat || !$long){
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Latitude and Longitude are required'
+                ], 400);
+            }
+
+            $result = $this->attendanceService->setRangeRadius(
+                null,       // user_attendance (optional here)
+                $lat,
+                $long,
+                $company_id,
+                true        // check_in flag
+            );
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'distance' => $result['distance'] ?? null,
+                    'status' => $result['status'],
+                    'company_radius' => $result['company_radius'] ?? null
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+
+        }
+        
+    }
+
+    public function createAttendanceCorrection(Request $request)
+    {
+        $route_name = "ATTENDANCE_CORRECTION_CREATE";
+
+        $response = $this->attendanceService->createAttendanceCorrection($request, $route_name);
+        return response()->json($response, $response['status']);
+    }
+
+    public function getAttendanceUserByUserAndDate(Request $request)
+    {
+        $route_name = "ATTENDANCE_USER_BY_USER_DATE_GET";
+
+        $response = $this->attendanceService->getAttendanceUserByUserAndDate($request, $route_name);
+        return response()->json($response, $response['status']);
     }
 }

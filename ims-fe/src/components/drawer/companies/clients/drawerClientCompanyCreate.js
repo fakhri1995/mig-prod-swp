@@ -63,6 +63,9 @@ const DrawerCreateClient = ({
     fax: "",
     email: "",
     website: "",
+    latitude: "",
+    longitude: "",
+    radius: null,
     check_in_time: null,
     autocheckout: null,
   });
@@ -158,6 +161,9 @@ const DrawerCreateClient = ({
                 npwp: "",
                 fax: "",
                 email: "",
+                latitude: "",
+                longitude: "",
+                radius: null,
                 website: "",
               });
               setdynamicattr({
@@ -239,6 +245,9 @@ const DrawerCreateClient = ({
               fax: "",
               email: "",
               website: "",
+              latitude: "",
+              longitude: "",
+              radius: null,
               check_in_time: null,
               autocheckout: null,
             });
@@ -331,6 +340,9 @@ const DrawerCreateClient = ({
           fax: "",
           email: "",
           website: "",
+          latitude: "",
+          longitude: "",
+          radius: null,
           check_in_time: null,
           autocheckout: null,
         });
@@ -431,6 +443,21 @@ const DrawerCreateClient = ({
               onChangeInput={onChangeInput}
               label="Penanggung Jawab (PIC)"
             ></InputRequired>
+            <InputNotRequired
+              name="lat_address"
+              onChangeInput={onChangeInputNotRequired}
+              label="Latitude"
+            ></InputNotRequired>
+            <InputNotRequired
+              name="long_address"
+              onChangeInput={onChangeInputNotRequired}
+              label="Longitude"
+            ></InputNotRequired>
+            <InputNotRequired
+              name="range_radius"
+              onChangeInput={onChangeInputNotRequired}
+              label="Radius (meter)"
+            ></InputNotRequired>
             {dynamicattr.email && (
               <>
                 <InputNotRequired

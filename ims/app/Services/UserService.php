@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Company;
 use App\User;
+use App\Employee;
 use Exception;
 use App\Services\FileService;
 use App\Services\LoginService;
@@ -125,7 +126,7 @@ class UserService
         else return ["success" => true, "message" => "Users Berhasil Diambil", "data" => $users, "status" => 200 ];
     }
 
-    public function getUserList($request, $role_id, $queryOnly = false){
+    public function getUserList($request, $role_id, $queryOnly = false, $queryBuilderOnly = false){
         $company_id = auth()->user()->company_id;
         $users = User::with(['company:id,parent_id,name,top_parent_id', 'company.topParent', 'profileImage','roles'])
         ->select('id','name', 'nip', 'email','role','company_id', 'position','phone_number','created_time','is_enabled')
@@ -149,6 +150,10 @@ class UserService
         if($rows < 1) $rows = 10;
 
         if($queryOnly){
+            return ["data" =>$users->get(), "status" => 200];
+        }
+
+        if($queryBuilderOnly){
             return $users;
         }
 
@@ -166,6 +171,13 @@ class UserService
         if($access["success"] === false) return $access;
 
         return $this->getUserList($request, $this->agent_role_id);
+    }
+
+    public function getAgentDropdownList($request, $route_name){
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
+
+        return $this->getUserList($request, $this->agent_role_id, true);
     }
 
     public function getRequesterList($request, $route_name){
@@ -478,4 +490,87 @@ class UserService
         return $this->deleteUser($id, $this->guest_role_id);
     }
 
+   public function getAgentEmployeeList($request, $route_name){
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
+         $agents = User::where('role', 1)->doesntHave('employee')->get();
+          if (!$agents) {
+    return ["success" => true, "message" => "Data Tidak Ditemukan", "status" => 200];
+} else {
+            return ["success" => true, "message" => "Berhasil Mengambil Data", "data" => $agents, "status" => 200];
+        }
+    }
+
+    public function addConnectAgent($request, $route_name){
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
+         $email = $request->email;
+        $password = $request->password;
+        $check_email_user = User::where('email', $email)->first();
+        if($check_email_user) return ["success" => false, "message" => "Email Telah Digunakan", "status" => 400];
+        if($password !== $request->confirm_password) return ["success" => false, "message" => "Password Tidak Sama", "status" => 400];
+        $role_id=1;
+        try{
+            $user = new User;
+            $user->name = $request->fullname;
+            $user->nip = $request->nip;
+            $user->company_id = $request->company_id;
+            $user->email = $email;
+            $user->password = Hash::make($password);
+            $user->role = $role_id;
+            $user->phone_number = $request->phone_number;
+            $user->position = $request->position;
+            $user->is_enabled = true;
+            $user->created_time = date("Y-m-d H:i:s");
+            // dd($user);
+
+            $user->save();
+
+            $roles_ids = is_array($request->role_ids) ? $request->role_ids : json_decode($request->role_ids) ?? [] ;
+            $data_request = [
+                "id" => $user->id,
+                "role_ids" => $roles_ids
+            ];
+            $set_role = $this->updateRoleUser($data_request, $role_id);
+            $attendance_form_ids = $request->attendance_form_ids ?? [];
+            $user->attendanceForms()->attach($attendance_form_ids);
+           $employee_id = $request->employee_id;
+        $employee = Employee::find($employee_id);
+        $user_id = $user->id;
+        $employee->user_id = $user_id;
+$employee->save();
+            $loginService = new LoginService;
+            $token = $loginService->generate_token($email, $password);
+            if(!isset($token['error'])){
+                $email_data = [
+                    'url' => env('APP_URL_WEB'),
+                    'username' => $user->name,
+                    'token' => $token['access_token'],
+                    'subject' => 'Ubah Password Akun MIG'
+                ];
+                if($role_id != $this->guest_role_id){
+                    Mail::to($email)->send(new ChangePasswordMail($email_data));
+                }
+            } return ["success" => true, "message" => "Akun berhasil ditambah dan connect", "id" => $user->id, "status" => 200];
+        } catch(Exception $err){
+            return ["success" => false, "message" => $err->getMessage(), "status" => 400];
+        }
+    }
+
+    public function getPicList($request, $route_name){
+        $role_id = $this->requester_role_id;
+        $company_id = auth()->user()->company_id;
+        $users = User::with(['company:id,parent_id,name,top_parent_id', 'company.topParent', 'profileImage','roles'])
+        ->select('id','name', 'nip', 'email','role','company_id', 'position','phone_number','created_time','is_enabled')
+        ->where('users.role', $role_id)
+        ->where('users.company_id', $company_id);
+        if(($company_id !== 1) && ($role_id != $this->guest_role_id)){
+            $company_service = new CompanyService;
+            $company_list = $company_service->checkNoSubCompanyList($company_id);
+            $users = $users->whereIn('users.company_id', $company_list);
+        }
+
+        $users = $users->get();
+        return ["success" => true, "message" => "Users Berhasil Diambil", "data" => $users, "status" => 200 ];
+    }
 }

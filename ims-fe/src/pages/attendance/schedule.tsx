@@ -12,6 +12,7 @@ import {
 // import locale from "antd/lib/date-picker/locale/id_ID";
 import { ColumnsType } from "antd/lib/table";
 import { AxiosResponse } from "axios";
+import { set } from "date-fns";
 import moment from "moment";
 import { GetServerSideProps, NextPage } from "next";
 import {
@@ -31,6 +32,7 @@ import {
   CalendarOffIconSvg,
   CalendarStatsIconSvg,
   CheckIconSvg,
+  DownloadIconSvg,
   EditIconSvg,
   LeftIconSvg,
   PlusIconSvg,
@@ -39,9 +41,11 @@ import {
   TrashIconSvg,
 } from "components/icon";
 import LayoutDashboard from "components/layout-dashboard";
+import ModalScheduleCreate from "components/modal/attendance/modalScheduleCreate";
 import ModalScheduleUpdate from "components/modal/attendance/modalScheduleUpdate";
 import { ModalDelete } from "components/modal/modalConfirmation";
 import { ModalHapus2 } from "components/modal/modalCustom";
+import { EksporShiftDrawer } from "components/screen/attendance/shared/EksporShiftDrawer";
 
 import { useAccessControl } from "contexts/access-control";
 
@@ -55,6 +59,8 @@ import {
   ATTENDANCE_SCHEDULE_UPDATE,
   COMPANY_CLIENTS_GET,
   RECRUITMENT_ROLES_LIST_GET,
+  SCHEDULE_EXPORT,
+  SIDEBAR_ATTENDANCE_SCHEDULE,
 } from "lib/features";
 
 import {
@@ -88,11 +94,37 @@ const ScheduleAttendancePage: NextPage<ProtectedPageProps> = ({
   const isAllowedToGetSchedules = hasPermission(ATTENDANCE_SCHEDULES_GET);
   const isAllowedToAddSchedule = hasPermission(ATTENDANCE_SCHEDULE_ADD);
   const isAllowedToUpdateSchedule = hasPermission(ATTENDANCE_SCHEDULE_UPDATE);
+  const isAllowedToExportSchedule = hasPermission(SCHEDULE_EXPORT);
   const isAllowedToGetCompanyList = hasPermission(COMPANY_CLIENTS_GET);
   const isAllowedToGetRoleList = hasPermission(RECRUITMENT_ROLES_LIST_GET);
   const isAllowedToDeleteAllSchedule = hasPermission(
     ATTENDANCE_SCHEDULE_ALL_DELETE
   );
+
+  const [rolePage, setRolePage] = useState(null);
+  const [isExportDrawerShown, setIsExportDrawerShown] = useState(false);
+
+  useEffect(() => {
+    if (isAllowedToGetSchedules) {
+      const isSuperAdmin = dataProfile.data.roles?.some(
+        (role) => role.name === "Super Admin"
+      );
+      if (!isSuperAdmin) {
+        const isShiftLeader = dataProfile.data.roles?.some(
+          (role) => role.name === "Shift Leader"
+        );
+        if (isShiftLeader) {
+          setRolePage("Shift Leader");
+          setQueryParams({
+            ...queryParams,
+            company_id: dataProfile?.data?.company?.id,
+          });
+        }
+      } else {
+        setRolePage("Super Admin");
+      }
+    }
+  }, [isAllowedToGetSchedules]);
 
   const axiosClient = useAxiosClient();
   const queryClient = useQueryClient();
@@ -123,7 +155,16 @@ const ScheduleAttendancePage: NextPage<ProtectedPageProps> = ({
     shift_id: null,
   });
 
+  const [currentDataScheduleCreate, setCurrentDataScheduleCreate] = useState({
+    id: null,
+    name: "",
+    user_id: null,
+    date: "",
+    shift_id: null,
+  });
+
   const [isShowCreateDrawer, setShowCreateDrawer] = useState(false);
+  const [isShowCreateModal, setShowCreateModal] = useState(false);
   const [isShowUpdateModal, setShowUpdateModal] = useState(false);
   const [isShowDeleteAllModal, setShowDeleteAllModal] = useState(false);
 
@@ -226,6 +267,21 @@ const ScheduleAttendancePage: NextPage<ProtectedPageProps> = ({
       }
     );
 
+  const handleShowCreate = (data: ScheduleData) => {
+    setCurrentDataSchedule({
+      ...data,
+      user_id: data.id,
+    });
+    // setCurrentDataScheduleCreate({
+    //   ...currentDataScheduleCreate,
+    //   name: data.name,
+    //   id:data.id,
+    //   user_id: data.id,
+    //     date: data.date,
+    // })
+    setShowCreateModal(true);
+  };
+
   const handleShowUpdate = (data: ScheduleData) => {
     setCurrentDataSchedule(data);
     setShowUpdateModal(true);
@@ -315,79 +371,53 @@ const ScheduleAttendancePage: NextPage<ProtectedPageProps> = ({
         let scheduleIdx = schedules.findIndex(
           (i) => i.date == currentDate?.format("YYYY-MM-DD")
         );
+
+        // kalau tidak ada schedule
+        if (scheduleIdx === -1) {
+          return {
+            children: (
+              <div className="w-20 flex items-center justify-center">
+                <button
+                  onClick={() =>
+                    // console.log('current date ',currentDate?.format("YYYY-MM-DD"))
+                    handleShowCreate({
+                      ...record,
+                      date: currentDate.format("YYYY-MM-DD"),
+                    })
+                  }
+                  // disabled={isBeforeToday}
+                  className="bg-gray-100 flex flex-col items-center justify-center
+            p-3 rounded-md w-24 h-16"
+                >
+                  <p className="mig-caption--bold text-gray-500 text-center">
+                    Add Shift
+                  </p>
+                </button>
+              </div>
+            ),
+          };
+        }
+
+        // kalau ada schedule (kode kamu yang lama)
+        const schedule = schedules[scheduleIdx];
+
         return {
-          children: scheduleIdx > -1 && (
+          children: (
             <div className="w-20 flex items-center justify-center">
-              {schedules[scheduleIdx]?.shift?.title == "Cuti Tahunan" ? (
-                <div className="flex justify-center">
-                  <button
-                    onClick={() => handleShowUpdate(schedules[scheduleIdx])}
-                    disabled={!isAllowedToUpdateSchedule || isBeforeToday}
-                    className="bg-[#BF4A40] bg-opacity-10 flex flex-col items-center justify-center 
-                  px-3 py-2 rounded-md w-24 h-16"
-                  >
-                    <p className="mig-caption--bold text-[#BF4A40] text-center">
-                      Annual Leave
-                    </p>
-                  </button>
-                </div>
-              ) : schedules[scheduleIdx]?.shift?.title == "Libur Nasional" ? (
-                <div className="flex justify-center">
-                  <button
-                    onClick={() => handleShowUpdate(schedules[scheduleIdx])}
-                    disabled={!isAllowedToUpdateSchedule || isBeforeToday}
-                    className="bg-[#00589F] bg-opacity-10 flex flex-col items-center justify-center 
-                  px-3 py-2 rounded-md w-24 h-16"
-                  >
-                    <p className="mig-caption--bold text-[#00589F] text-center">
-                      National Holiday
-                    </p>
-                  </button>
-                </div>
-              ) : schedules[scheduleIdx]?.shift?.title == "Cuti Bersama" ? (
-                <div className="flex justify-center">
-                  <button
-                    onClick={() => handleShowUpdate(schedules[scheduleIdx])}
-                    disabled={!isAllowedToUpdateSchedule || isBeforeToday}
-                    className="bg-[#00589F] bg-opacity-10 flex flex-col items-center justify-center 
-                      px-3 py-2 rounded-md w-24 h-16"
-                  >
-                    <p className="mig-caption--bold text-[#00589F] text-center">
-                      Joint Leave
-                    </p>
-                  </button>
-                </div>
-              ) : schedules[scheduleIdx]?.shift?.title == "Sakit" ? (
-                <div className="flex justify-center h-16">
-                  <button
-                    onClick={() => handleShowUpdate(schedules[scheduleIdx])}
-                    disabled={!isAllowedToUpdateSchedule || isBeforeToday}
-                    className="bg-[#FBEAD5] flex flex-col items-center justify-center 
-                    px-3 py-2 rounded-md w-24 h-16"
-                  >
-                    <p className="mig-caption--bold text-[#ED962F] text-center">
-                      Sick
-                    </p>
-                  </button>
-                </div>
-              ) : (
-                <div className="flex justify-center">
-                  <button
-                    onClick={() => handleShowUpdate(schedules[scheduleIdx])}
-                    disabled={!isAllowedToUpdateSchedule || isBeforeToday}
-                    className="bg-backdrop flex flex-col items-center justify-center 
-                        p-3 rounded-md w-24 h-16"
-                  >
-                    <p className="mig-caption--bold text-mono30 text-center">
-                      {schedules[scheduleIdx]?.shift?.title}
-                    </p>
-                    <p className="mig-caption text-mono50 whitespace-nowrap">
-                      {schedules[scheduleIdx]?.shift?.start_at?.slice(0, 5)} -{" "}
-                      {schedules[scheduleIdx]?.shift?.end_at?.slice(0, 5)}
-                    </p>
-                  </button>
-                </div>
-              )}
+              <button
+                onClick={() => handleShowUpdate(schedule)}
+                disabled={!isAllowedToUpdateSchedule || isBeforeToday}
+                className="bg-backdrop flex flex-col items-center justify-center
+          p-3 rounded-md w-24 h-16"
+              >
+                <p className="mig-caption--bold text-mono30 text-center">
+                  {schedule?.shift?.title}
+                </p>
+                <p className="mig-caption text-mono50 whitespace-nowrap">
+                  {schedule?.shift?.start_at?.slice(0, 5)} -{" "}
+                  {schedule?.shift?.end_at?.slice(0, 5)}
+                </p>
+              </button>
             </div>
           ),
         };
@@ -516,33 +546,37 @@ const ScheduleAttendancePage: NextPage<ProtectedPageProps> = ({
                 disabled={!isAllowedToGetSchedules}
               />
             </div>
-            <div className="w-full ">
-              <Select
-                allowClear
-                showSearch
-                disabled={!isAllowedToGetCompanyList}
-                placeholder="Select Company"
-                style={{ width: `100%` }}
-                onChange={(value) => {
-                  setQueryParams({ company_id: value, page: 1 });
-                }}
-                optionFilterProp="children"
-                filterOption={(
-                  input,
-                  option: { label: string; value: number }
-                ) => option?.label?.toLowerCase().includes(input.toLowerCase())}
-              >
-                {companyList?.map((item) => (
-                  <Select.Option
-                    key={item.id}
-                    value={item.id}
-                    label={item.name}
-                  >
-                    {item.name}
-                  </Select.Option>
-                ))}
-              </Select>
-            </div>
+            {rolePage == "Super Admin" && (
+              <div className="w-full ">
+                <Select
+                  allowClear
+                  showSearch
+                  disabled={!isAllowedToGetCompanyList}
+                  placeholder="Select Company"
+                  style={{ width: `100%` }}
+                  onChange={(value) => {
+                    setQueryParams({ company_id: value, page: 1 });
+                  }}
+                  optionFilterProp="children"
+                  filterOption={(
+                    input,
+                    option: { label: string; value: number }
+                  ) =>
+                    option?.label?.toLowerCase().includes(input.toLowerCase())
+                  }
+                >
+                  {companyList?.map((item) => (
+                    <Select.Option
+                      key={item.id}
+                      value={item.id}
+                      label={item.name}
+                    >
+                      {item.name}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </div>
+            )}
             <div className="w-full ">
               <Select
                 allowClear
@@ -562,10 +596,10 @@ const ScheduleAttendancePage: NextPage<ProtectedPageProps> = ({
                 {roleList?.map((item) => (
                   <Select.Option
                     key={item.id}
-                    value={item.name}
-                    label={item.name}
+                    value={item.role}
+                    label={item.role}
                   >
-                    {item.name}
+                    {item.role}
                   </Select.Option>
                 ))}
               </Select>
@@ -585,9 +619,8 @@ const ScheduleAttendancePage: NextPage<ProtectedPageProps> = ({
                     </div>
                   </ButtonSys>
                 </div>
-                <div className="w-full ">
+                <div className="w-full flex gap-4">
                   <ButtonSys
-                    fullWidth
                     type={"default"}
                     color="danger"
                     onClick={() => setSelectMode(true)}
@@ -597,6 +630,15 @@ const ScheduleAttendancePage: NextPage<ProtectedPageProps> = ({
                       <CalendarOffIconSvg size={16} />
                       <p className="">Clear Schedule</p>
                     </div>
+                  </ButtonSys>
+                  <ButtonSys
+                    square
+                    type={"primary"}
+                    color="mono100"
+                    onClick={() => setIsExportDrawerShown(true)}
+                    // disabled={!canExportTableData}
+                  >
+                    <DownloadIconSvg />
                   </ButtonSys>
                 </div>
               </>
@@ -776,6 +818,19 @@ const ScheduleAttendancePage: NextPage<ProtectedPageProps> = ({
           visible={isShowCreateDrawer}
           onvisible={setShowCreateDrawer}
           companyList={companyList}
+          companyId={
+            rolePage == "Shift Leader" ? dataProfile?.data?.company?.id : null
+          }
+        />
+      </AccessControl>
+
+      {/* Modal Create Schedule */}
+      <AccessControl hasPermission={ATTENDANCE_SCHEDULE_ADD}>
+        <ModalScheduleCreate
+          initProps={token}
+          data={currentDataSchedule}
+          visible={isShowCreateModal}
+          onvisible={setShowCreateModal}
         />
       </AccessControl>
 
@@ -815,6 +870,16 @@ const ScheduleAttendancePage: NextPage<ProtectedPageProps> = ({
             ))}
           </div>
         </ModalDelete>
+      </AccessControl>
+      <AccessControl hasPermission={SCHEDULE_EXPORT}>
+        <EksporShiftDrawer
+          companyList={companyList}
+          companyId={
+            rolePage == "Shift Leader" ? dataProfile?.data?.company?.id : null
+          }
+          visible={isExportDrawerShown}
+          onClose={() => setIsExportDrawerShown(false)}
+        />
       </AccessControl>
     </LayoutDashboard>
   );

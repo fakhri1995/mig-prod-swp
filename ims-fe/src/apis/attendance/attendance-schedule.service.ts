@@ -7,6 +7,7 @@ import { objectToFormData, permissionWarningNotification } from "lib/helper";
 
 import {
   IAddSchedulePayload,
+  ICreateSchedulePayload,
   IGetCurrentScheduleParams,
   IGetCurrentScheduleSucceedResponse,
   IGetScheduleSucceedResponse,
@@ -96,6 +97,28 @@ export class AttendanceScheduleService {
    *
    * @access PUT /updateSchedule
    */
+
+  static async createSchedule(
+    hasFeature: boolean,
+    axiosClient: AxiosInstance,
+    payload: ICreateSchedulePayload
+  ) {
+    if (!hasFeature) {
+      permissionWarningNotification("Menambah", "Jadwal Kerja");
+      return;
+    }
+
+    return await axiosClient.post<HttpRequestBaseSucceedResponse>(
+      "/addSingleSchedule",
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+  }
+
   static async updateSchedule(
     hasFeature: boolean,
     axiosClient: AxiosInstance,

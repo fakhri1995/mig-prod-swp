@@ -54,9 +54,18 @@ export interface IGetAgentsPaginateParams {
   is_enabled?: number;
 }
 
+export interface IGetAgentsListDropdownParams {
+  company_id?: number;
+}
+
+export type IGetAgentsListDropdownSucceedResponse =
+  HttpRequestWithDataSucceedResponse<AgentDetailData[]>;
+
 export type IGetAgentsPaginateSucceedResponse =
   HttpRequestWithDataSucceedResponse<GetAgentsPaginateData>;
-
+export interface GetAgentsListDropdownData {
+  data: AgentDetailData[];
+}
 export interface GetAgentsPaginateData {
   current_page: number;
   data: AgentDetailData[];

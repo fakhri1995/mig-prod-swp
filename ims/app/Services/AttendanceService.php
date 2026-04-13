@@ -18,6 +18,7 @@ use App\AttendanceProjectCategory;
 use App\AttendanceTaskActivity;
 use App\AttendanceCode;
 use App\AttendanceVerification;
+use App\AttendanceCorrection;
 use App\Company;
 use App\EmployeeContract;
 use App\Exports\AttendanceActivitiesExport;
@@ -44,6 +45,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use stdClass;
 use Symfony\Component\HttpFoundation\File\File as FileFile;
+use App\Exports\TimesheetExport;
 
 class AttendanceService{
     public function __construct()
@@ -281,26 +283,26 @@ class AttendanceService{
     }
 
     // Attendance Activity
-    // public function getAttendanceActivities($request, $route_name)
-    // {
-    //     $access = $this->globalService->checkRoute($route_name);
-    //     if($access["success"] === false) return $access;
-    //     try{
-    //         $last_two_month = date("Y-m-d", strtotime("-2 months"));
-    //         $today = date('Y-m-d');
-    //         $login_id = auth()->user()->id;
-    //         $today_attendance_activities = AttendanceActivity::with(['chargeCode'])->where('user_id', $login_id)->whereDate('updated_at', '=', $today)->get();
-    //         $last_two_month_attendance_activities = AttendanceActivity::with(['chargeCode'])->where('user_id', $login_id)->whereDate('updated_at', '>', $last_two_month)->whereDate('updated_at', '<>', $today)->get();
-    //         $data = (object)[
-    //             "today_activities" => $today_attendance_activities,
-    //             "last_two_month_activities" => $last_two_month_attendance_activities
-    //         ];
-    //         return ["success" => true, "message" => "Attendance Activities Berhasil Diambil", "data" => $data, "status" => 200];
+    public function getAttendanceActivities($request, $route_name)
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
+        try{
+            $last_two_month = date("Y-m-d", strtotime("-2 months"));
+            $today = date('Y-m-d');
+            $login_id = auth()->user()->id;
+            $today_attendance_activities = AttendanceActivity::with(['chargeCode'])->where('user_id', $login_id)->whereDate('updated_at', '=', $today)->get();
+            $last_two_month_attendance_activities = AttendanceActivity::with(['chargeCode'])->where('user_id', $login_id)->whereDate('updated_at', '>', $last_two_month)->whereDate('updated_at', '<>', $today)->get();
+            $data = (object)[
+                "today_activities" => $today_attendance_activities,
+                "last_two_month_activities" => $last_two_month_attendance_activities
+            ];
+            return ["success" => true, "message" => "Attendance Activities Berhasil Diambil", "data" => $data, "status" => 200];
 
-    //     } catch(Exception $err){
-    //         return ["success" => false, "message" => $err, "status" => 400];
-    //     }
-    // }
+        } catch(Exception $err){
+            return ["success" => false, "message" => $err, "status" => 400];
+        }
+    }
 
     public function getAttendanceActivitiesAdmin($request, $route_name)
     {
@@ -341,166 +343,165 @@ class AttendanceService{
         return $add_file_response;
     }
 
-    // public function addAttendanceActivity($request, $route_name)
-    // {
-    //     $access = $this->globalService->checkRoute($route_name);
-    //     if($access["success"] === false) return $access;
+    public function addAttendanceActivity($request, $route_name)
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
 
-    //     $login_id = auth()->user()->id;
-    //     $charge_code_id = $request->get('charge_code_id') ?? 0;
-    //     $attendance_form_id = $request->get('attendance_form_id');
-    //     $attendance_form = AttendanceForm::find($attendance_form_id);
-    //     if($attendance_form === null) return ["success" => false, "message" => "Id Form Tidak Ditemukan", "status" => 400];
-    //     $last_check_in = AttendanceUser::where('user_id', $login_id)->orderBy('check_in', 'desc')->first();
-    //     if($last_check_in->check_out) return ["success" => false, "message" => "Silahkan Lakukan Check In Terlebih Dahulu", "status" => 400];
-    //     $activity_details = $request->get('details', []);
-    //     ksort($activity_details);
-    //     $fileArray = []; // index => [ "key" : value, "value" : value ]
-    //     $arr_details = array_column($attendance_form->details, 'key');
-    //     foreach($attendance_form->details as $form_detail){
-    //         $search = array_search($form_detail['key'], array_column($activity_details, 'key'));
-    //         if($search === false) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum diisi" , "status" => 400];
-    //         if($form_detail['type'] === 6){
-    //             $file = $request->file("details.$search.value",NULL);
-    //             $isFile = is_file($file);
-    //             if($form_detail['required'] && !$isFile) return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe file" , "status" => 400];
-    //             else if($isFile) {
-    //                 $activity_details[$search]['value'] = true;
-    //             }
-    //             else $activity_details[$search]['value'] = NULL;
+        $login_id = auth()->user()->id;
+        //$charge_code_id = $request->get('charge_code_id') ?? 0;
+        $attendance_form_id = $request->get('attendance_form_id');
+        $attendance_form = AttendanceForm::find($attendance_form_id);
+        if($attendance_form === null) return ["success" => false, "message" => "Id Form Tidak Ditemukan", "status" => 400];
+        $last_check_in = AttendanceUser::where('user_id', $login_id)->orderBy('check_in', 'desc')->first();
+        if($last_check_in->check_out) return ["success" => false, "message" => "Silahkan Lakukan Check In Terlebih Dahulu", "status" => 400];
+        $activity_details = $request->get('details', []);
+        ksort($activity_details);
+        $fileArray = []; // index => [ "key" : value, "value" : value ]
+        $arr_details = array_column($attendance_form->details, 'key');
+        foreach($attendance_form->details as $form_detail){
+            $search = array_search($form_detail['key'], array_column($activity_details, 'key'));
+            if($search === false) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum diisi" , "status" => 400];
+            if($form_detail['type'] === 6){
+                $file = $request->file("details.$search.value",NULL);
+                $isFile = is_file($file);
+                if($form_detail['required'] && !$isFile) return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe file" , "status" => 400];
+                else if($isFile) {
+                    $activity_details[$search]['value'] = true;
+                }
+                else $activity_details[$search]['value'] = NULL;
 
-    //             $fileArray[$search] = [
-    //                 "key" => $form_detail['key'],
-    //                 "file" => $file
-    //             ];
-    //         }
-    //         // if(!isset($activity_details[$search]['value']) || ($form_detail['required'] && $activity_details[$search]['value'] === "")) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
-    //         if(!isset($activity_details[$search]['value']) && $form_detail['required']) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
-    //         if($form_detail['type'] === 3){
-    //             if(gettype($activity_details[$search]['value']) !== "array") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe array", "status" => 400];
-    //         } else if($form_detail['type'] !== 6) {
-    //             if(gettype($activity_details[$search]['value']) !== "string") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe string", "status" => 400];
-    //         }
-    //     }
+                $fileArray[$search] = [
+                    "key" => $form_detail['key'],
+                    "file" => $file
+                ];
+            }
+            // if(!isset($activity_details[$search]['value']) || ($form_detail['required'] && $activity_details[$search]['value'] === "")) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
+            if(!isset($activity_details[$search]['value']) && $form_detail['required']) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
+            if($form_detail['type'] === 3){
+                if(gettype($activity_details[$search]['value']) !== "array") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe array", "status" => 400];
+            } else if($form_detail['type'] !== 6) {
+                if(gettype($activity_details[$search]['value']) !== "string") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe string", "status" => 400];
+            }
+        }
 
-    //     $details = array();
-    //     foreach($activity_details as $activity_detail){
-    //         $search = array_search($activity_detail['key'], $arr_details);
-    //         if($search !== false){
-    //             $details[] = $activity_detail;
-    //         }
-    //     }
-    //     $attendance_activity = new AttendanceActivity;
-    //     $attendance_activity->user_id = auth()->user()->id;
-    //     $attendance_activity->attendance_form_id = $attendance_form_id;
-    //     $attendance_activity->charge_code_id = $charge_code_id;
-    //     // $attendance_activity->attendance_project_id = $request->get('attendance_project_id');
-    //     // $attendance_activity->attendance_project_status_id = $request->get('attendance_project_status_id');
-    //     $attendance_activity->updated_at = date('Y-m-d H:i:s');
-    //     $attendance_activity->details = $details;
+        $details = array();
+        foreach($activity_details as $activity_detail){
+            $search = array_search($activity_detail['key'], $arr_details);
+            if($search !== false){
+                $details[] = $activity_detail;
+            }
+        }
+        $attendance_activity = new AttendanceActivity;
+        $attendance_activity->user_id = auth()->user()->id;
+        $attendance_activity->attendance_form_id = $attendance_form_id;
+        //$attendance_activity->charge_code_id = $charge_code_id;
+        // $attendance_activity->attendance_project_id = $request->get('attendance_project_id');
+        // $attendance_activity->attendance_project_status_id = $request->get('attendance_project_status_id');
+        $attendance_activity->updated_at = date('Y-m-d H:i:s');
+        $attendance_activity->details = $details;
 
-    //     try{
-    //         $attendance_activity->save();
+        try{
+            $attendance_activity->save();
 
-    //         $attendance_id = $attendance_activity->id;
-    //         foreach($fileArray as $index => $value){
-    //             if(!$activity_details[$index]['value']) continue;
-    //             $uploadFile = $this->addAttendanceActivityFile($attendance_id, $value['file'], $value['key']);
-    //             if($uploadFile['success']) $activity_details[$index]['value'] = $uploadFile['new_data']->link;
-    //         }
-    //         $attendance_activity->details = $details;
-    //         $attendance_activity->save();
+            $attendance_id = $attendance_activity->id;
+            foreach($fileArray as $index => $value){
+                if(!$activity_details[$index]['value']) continue;
+                $uploadFile = $this->addAttendanceActivityFile($attendance_id, $value['file'], $value['key']);
+                if($uploadFile['success']) $activity_details[$index]['value'] = $uploadFile['new_data']->link;
+            }
+            $attendance_activity->details = $details;
+            $attendance_activity->save();
 
-    //         return ["success" => true, "message" => "Attendance Activity Berhasil Dibuat", "id" => $attendance_activity->id, "status" => 200];
-    //     } catch(Exception $err){
-    //         return ["success" => false, "message" => $err, "status" => 400];
-    //     }
-    // }
+            return ["success" => true, "message" => "Attendance Activity Berhasil Dibuat", "id" => $attendance_activity->id, "status" => 200];
+        } catch(Exception $err){
+            return ["success" => false, "message" => $err, "status" => 400];
+        }
+    }
 
-    // public function updateAttendanceActivity($request, $route_name)
-    // {
-    //     $access = $this->globalService->checkRoute($route_name);
-    //     if($access["success"] === false) return $access;
+    public function updateAttendanceActivity($request, $route_name)
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
 
-    //     $id = $request->get('id');
-    //     $charge_code_id = $request->get('charge_code_id');
-    //     $attendance_activity = AttendanceActivity::find($id);
-    //     if($attendance_activity === null) return ["success" => false, "message" => "Id Tidak Ditemukan", "status" => 400];
-    //     if($attendance_activity->user_id !== auth()->user()->id) return ["success" => false, "message" => "Aktivitas bukan milik user login", "status" => 400];
-    //     if(date('Y-m-d', strtotime($attendance_activity->updated_at)) !== date('Y-m-d')) return ["success" => false, "message" => "Aktivitas selain hari ini tidak dapat dihapus", "status" => 400];
-    //     $attendance_form = AttendanceForm::find($attendance_activity->attendance_form_id);
-    //     if($attendance_form === null) return ["success" => false, "message" => "Id Form Tidak Ditemukan", "status" => 400];
-    //     $activity_details = $request->get('details', []);
-    //     ksort($activity_details);
-    //     $fileArray = []; // index => [ "key" : value, "value" : value ]
-    //     $old_activity_details = $attendance_activity->details;
-    //     foreach($attendance_form->details as $form_detail){
-    //         $search = array_search($form_detail['key'], array_column($activity_details, 'key'));
-    //         if($search === false) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum diisi" , "status" => 400];
-    //         if($form_detail['type'] === 6){
-    //             $file = $request->file("details.$search.value",NULL);
-    //             $isFile = is_file($file);
-    //             $search_old = array_search($form_detail['key'], array_column($old_activity_details, 'key'));
-    //             // if($form_detail['required'] && !$isFile && $old_activity_details[$search_old]['value'] == NULL) return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe file" , "status" => 400];
-    //             // else if($isFile) {
-    //             //     $activity_details[$search]['value'] = true;
-    //             // }else {
-    //             //     if(!isset($activity_details[$search]['value'])) $activity_details[$search]['value'] = NULL;
-    //             //     else $activity_details[$search]['value'] = $activity_details[$search]['value'] == $old_activity_details[$search_old]['value'] ? $activity_details[$search]['value'] : NULL;
-    //             // }
-    //             $activity_details[$search]['value'] = isset($activity_details[$search]['value']) && $activity_details[$search]['value'] ? $activity_details[$search]['value'] : NULL ;
-    //             $isSameValue = $activity_details[$search]['value'] == $old_activity_details[$search_old]['value'];
-    //             if($form_detail['required'] && !$isFile && (!$activity_details[$search]['value'] || !$isSameValue)) return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe file" , "status" => 400];
-    //             else if($isFile) {
-    //                 $activity_details[$search]['value'] = true;
-    //             }else {
-    //                 $activity_details[$search]['value'] = $isSameValue? $activity_details[$search]['value'] : NULL;
-    //             }
+        $id = $request->get('id');
+        //$charge_code_id = $request->get('charge_code_id');
+        $attendance_activity = AttendanceActivity::find($id);
+        if($attendance_activity === null) return ["success" => false, "message" => "Id Tidak Ditemukan", "status" => 400];
+        if($attendance_activity->user_id !== auth()->user()->id) return ["success" => false, "message" => "Aktivitas bukan milik user login", "status" => 400];
+        if(date('Y-m-d', strtotime($attendance_activity->updated_at)) !== date('Y-m-d')) return ["success" => false, "message" => "Aktivitas selain hari ini tidak dapat dihapus", "status" => 400];
+        $attendance_form = AttendanceForm::find($attendance_activity->attendance_form_id);
+        if($attendance_form === null) return ["success" => false, "message" => "Id Form Tidak Ditemukan", "status" => 400];
+        $activity_details = $request->get('details', []);
+        ksort($activity_details);
+        $fileArray = []; // index => [ "key" : value, "value" : value ]
+        $old_activity_details = $attendance_activity->details;
+        foreach($attendance_form->details as $form_detail){
+            $search = array_search($form_detail['key'], array_column($activity_details, 'key'));
+            if($search === false) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum diisi" , "status" => 400];
+            if($form_detail['type'] === 6){
+                $file = $request->file("details.$search.value",NULL);
+                $isFile = is_file($file);
+                $search_old = array_search($form_detail['key'], array_column($old_activity_details, 'key'));
+                // if($form_detail['required'] && !$isFile && $old_activity_details[$search_old]['value'] == NULL) return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe file" , "status" => 400];
+                // else if($isFile) {
+                //     $activity_details[$search]['value'] = true;
+                // }else {
+                //     if(!isset($activity_details[$search]['value'])) $activity_details[$search]['value'] = NULL;
+                //     else $activity_details[$search]['value'] = $activity_details[$search]['value'] == $old_activity_details[$search_old]['value'] ? $activity_details[$search]['value'] : NULL;
+                // }
+                $activity_details[$search]['value'] = isset($activity_details[$search]['value']) && $activity_details[$search]['value'] ? $activity_details[$search]['value'] : NULL ;
+                $isSameValue = $activity_details[$search]['value'] == $old_activity_details[$search_old]['value'];
+                if($form_detail['required'] && !$isFile && (!$activity_details[$search]['value'] || !$isSameValue)) return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe file" , "status" => 400];
+                else if($isFile) {
+                    $activity_details[$search]['value'] = true;
+                }else {
+                    $activity_details[$search]['value'] = $isSameValue? $activity_details[$search]['value'] : NULL;
+                }
 
 
-    //             $fileArray[$search] = [
-    //                 "key" => $form_detail['key'],
-    //                 "file" => $file
-    //             ];
+                $fileArray[$search] = [
+                    "key" => $form_detail['key'],
+                    "file" => $file
+                ];
 
-    //         }
-    //         // if(!isset($activity_details[$search]['value']) || ($form_detail['required'] && $activity_details[$search]['value'] === "")) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
-    //         if(!isset($activity_details[$search]['value']) && $form_detail['required']) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
-    //         if($form_detail['type'] === 3){
-    //             if(gettype($activity_details[$search]['value']) !== "array") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe array", "status" => 400];
-    //         } else if($form_detail['type'] !== 6) {
-    //             if(gettype($activity_details[$search]['value']) !== "string") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe string", "status" => 400];
-    //         }
-    //     }
-    //     $current_time = date('Y-m-d H:i:s');
-    //     $attendance_activity->updated_at = $current_time;
-    //     $attendance_activity->details = $activity_details;
-    //     try{
+            }
+            // if(!isset($activity_details[$search]['value']) || ($form_detail['required'] && $activity_details[$search]['value'] === "")) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
+            if(!isset($activity_details[$search]['value']) && $form_detail['required']) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
+            if($form_detail['type'] === 3){
+                if(gettype($activity_details[$search]['value']) !== "array") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe array", "status" => 400];
+            } else if($form_detail['type'] !== 6) {
+                if(gettype($activity_details[$search]['value']) !== "string") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe string", "status" => 400];
+            }
+        }
+        $current_time = date('Y-m-d H:i:s');
+        $attendance_activity->updated_at = $current_time;
+        $attendance_activity->details = $activity_details;
+        try{
+            $id = $attendance_activity->id;
 
-    //         $id = $attendance_activity->id;
-
-    //         foreach($fileArray as $index => $value){
-    //             if($activity_details[$index]['value'] === true){
-    //                 $old_activity_details[$index]['value'];
-    //                 $deleteOldFile = File::where(['fileable_id' => $id, 'description' => $value['key']])
-    //                 ->whereNull('deleted_at')
-    //                 ->update(['deleted_at' => $current_time]);
-    //                 $uploadFile = $this->addAttendanceActivityFile($id, $value['file'], $value['key']);
-    //                 if($uploadFile['success']) $activity_details[$index]['value'] = $uploadFile['new_data']->link;
-    //             }else if($activity_details[$search]['value'] === NULL){
-    //                 $deleteOldFile = File::where(['fileable_id' => $id, 'description' => $value['key']])
-    //                 ->whereNull('deleted_at')
-    //                 ->update(['deleted_at' => $current_time]);
-    //             }
-    //         }
-    //         $attendance_activity->details = $activity_details;
-    //         $attendance_activity->charge_code_id = $charge_code_id;
-    //         $attendance_activity->save();
-    //         return ["success" => true, "message" => "Attendance Activity Berhasil Diperbarui", "status" => 200];
-    //     } catch(Exception $err){
-    //         return ["success" => false, "message" => $err, "status" => 400];
-    //     }
-    // }
+            foreach($fileArray as $index => $value){
+                if($activity_details[$index]['value'] === true){
+                    $old_activity_details[$index]['value'];
+                    $deleteOldFile = File::where(['fileable_id' => $id, 'description' => $value['key']])
+                    ->whereNull('deleted_at')
+                    ->update(['deleted_at' => $current_time]);
+                    $uploadFile = $this->addAttendanceActivityFile($id, $value['file'], $value['key']);
+                    if($uploadFile['success']) $activity_details[$index]['value'] = $uploadFile['new_data']->link;
+                }else if($activity_details[$search]['value'] === NULL){
+                    $deleteOldFile = File::where(['fileable_id' => $id, 'description' => $value['key']])
+                    ->whereNull('deleted_at')
+                    ->update(['deleted_at' => $current_time]);
+                }
+            }
+            $attendance_activity->details = $activity_details;
+            //$attendance_activity->charge_code_id = $charge_code_id;
+            $attendance_activity->save();
+            return ["success" => true, "message" => "Attendance Activity Berhasil Diperbarui", "status" => 200];
+        } catch(Exception $err){
+            return ["success" => false, "message" => $err, "status" => 400];
+        }
+    }
 
     public function deleteAttendanceActivity($request, $route_name)
     {
@@ -523,9 +524,7 @@ class AttendanceService{
 
     private function activityExport($from, $to, $attendance_form,$form_ids=[], $multiple = false, $user_ids = [])
     {
-        //if (ob_get_level() > 0) {
-        //    ob_end_clean();
-        //}
+        //ob_end_clean(); // this
         //ob_start(); // and this
         return Excel::download(new AttendanceActivitiesExport($from, $to, $attendance_form, $form_ids, $multiple, $user_ids), 'AttendanceActivityReport.xlsx', \Maatwebsite\Excel\Excel::XLSX);
         // return Excel::download(new AttendanceActivitiesExport($from, $to, $attendance_form, $form_ids, $multiple, $user_ids), 'AttendanceActivityReport.xlsx', \Maatwebsite\Excel\Excel::XLS);
@@ -539,8 +538,8 @@ class AttendanceService{
         $from = $request->get('from', null);
         $to = $request->get('to', null);
         $attendance_forms = auth()->user()->attendanceForms;
-        if(!count($attendance_forms)) return ["success" => false, "message" => "User Belum Memiliki Form Kehadiran", "status" => 400];
-        $excel = $this->activityExport($from, $to, $attendance_forms[0], $request->get('attendance_form_id'));
+        //if(!count($attendance_forms)) return ["success" => false, "message" => "User Belum Memiliki Form Kehadiran", "status" => 400];
+        $excel = $this->activityExport($from, $to, null, $request->get('attendance_form_id'));
         return ["success" => true, "message" => "Berhasil Export Attendance Activity", "data" => $excel, "status" => 200];
     }
 
@@ -554,7 +553,7 @@ class AttendanceService{
         $attendance_form = AttendanceForm::find($request->get('attendance_form_id'));
 
         $user_ids = json_decode($request->get('user_ids', "[]"));
-        if(!$attendance_form) return ["success" => false, "message" => "Attendance Form Tidak Ditemukan", "status" => 400];
+        //if(!$attendance_form) return ["success" => false, "message" => "Attendance Form Tidak Ditemukan", "status" => 400];
         $excel = $this->activityExport($from, $to, $attendance_form, $request->get('attendance_form_id'), true, $user_ids);
 
         return ["success" => true, "message" => "Berhasil Export Attendance Activity", "data" => $excel, "status" => 200];
@@ -567,7 +566,11 @@ class AttendanceService{
         if($access["success"] === false) return $access;
 
         try{
-            $users_attendances = AttendanceUser::select('attendance_users.id', 'user_id', 'check_in', 'check_out','long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 'is_wfo', 'is_late', 'checked_out_by_system')
+            $users_attendances = AttendanceUser::select('attendance_users.id', 'user_id', 'check_in', 'check_out',
+                'long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 
+                'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 
+                'is_wfo', 'is_late', 'checked_out_by_system',
+                'range_status_check_in','range_status_check_out')
             ->join('long_lat_lists AS check_in_list', function ($join) {
                 $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
             })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
@@ -821,81 +824,89 @@ class AttendanceService{
         return $this->getAttendancesUsersPaginateFunc($request, $admin = false);
     }
 
-    // public function getAttendancesUser($request, $route_name)
-    // {
-    //     $access = $this->globalService->checkRoute($route_name);
-    //     if($access["success"] === false) return $access;
+    public function getAttendancesUser($request, $route_name)
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
 
-    //     try{
-    //         $login_id = auth()->user()->id;
-    //         $rows = $request->get('rows', 10);
-    //         $is_all = $request->get('is_all', 0);
-    //         $is_wfo = $request->get('is_wfo', null);
-    //         $is_late = $request->get('is_late', null);
-    //         $sort_type = $request->get('sort_type', 0);
-    //         if($rows > 100) $rows = 100;
-    //         if($rows < 1) $rows = 10;
+        try{
+            $login_id = auth()->user()->id;
+            $rows = $request->get('rows', 10);
+            $is_all = $request->get('is_all', 0);
+            $is_wfo = $request->get('is_wfo', null);
+            $is_late = $request->get('is_late', null);
+            $sort_type = $request->get('sort_type', 0);
+            if($rows > 100) $rows = 100;
+            if($rows < 1) $rows = 10;
 
-    //         // $user_attendances = AttendanceUser::where('user_id', $login_id)->whereDate('check_in', '>', date("Y-m-d", strtotime("-1 months")))->orderBy('check_in', 'asc')->get();
-    //         $user_attendances = AttendanceUser::with(['evidence:link,description,fileable_id,fileable_type', 'attendanceCode'])->select('attendance_users.id', 'user_id', 'attendance_code_id', 'check_in', 'check_out','long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 'is_wfo', 'is_late', 'checked_out_by_system')
-    //         ->join('long_lat_lists AS check_in_list', function ($join) {
-    //             $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
-    //         })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
-    //             $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
-    //         })->where('user_id', $login_id)
-    //         ->whereDate('check_in', '>', date("Y-m-d", strtotime("-1 months")));
+            // $user_attendances = AttendanceUser::where('user_id', $login_id)->whereDate('check_in', '>', date("Y-m-d", strtotime("-1 months")))->orderBy('check_in', 'asc')->get();
+            $user_attendances = AttendanceUser::with(['evidence:link,description,fileable_id,fileable_type', 'attendanceCode'])
+                ->select('attendance_users.id', 'user_id', 
+                'attendance_code_id', 'check_in', 'check_out',
+                'long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 
+                'check_in_list.geo_location as geo_loc_check_in', 
+                'check_out_list.geo_location as geo_loc_check_out', 
+                'is_wfo', 'is_late', 'checked_out_by_system', 'range_status_check_in', 'range_status_check_out')
+            ->join('long_lat_lists AS check_in_list', function ($join) {
+                $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
+            })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
+                $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
+            })->where('user_id', $login_id)
+            ->whereDate('check_in', '>', date("Y-m-d", strtotime("-1 months")));
 
-    //         if($is_all){
-    //             $user_attendances = $user_attendances->orderBy('check_in', 'desc')->get();
-    //         } else {
-    //             $params = "?rows=$rows";
-    //             if($is_wfo) $params = "$params&is_wfo=$is_wfo";
-    //             if($is_late) $params = "$params&is_late=$is_late";
-    //             if($sort_type) $params = "$params&sort_type=$sort_type";
+            if($is_all){
+                $user_attendances = $user_attendances->orderBy('check_in', 'desc')->get();
+            } else {
+                $params = "?rows=$rows";
+                if($is_wfo) $params = "$params&is_wfo=$is_wfo";
+                if($is_late) $params = "$params&is_late=$is_late";
+                if($sort_type) $params = "$params&sort_type=$sort_type";
 
-    //             if($is_wfo !== null) $user_attendances = $user_attendances->where('is_wfo', $is_wfo);
-    //             if($is_late !== null) $user_attendances = $user_attendances->where('is_late', $is_late);
-    //             if($sort_type) $user_attendances = $user_attendances->orderBy('check_in', 'asc');
-    //             else $user_attendances = $user_attendances->orderBy('check_in', 'desc');
+                if($is_wfo !== null) $user_attendances = $user_attendances->where('is_wfo', $is_wfo);
+                if($is_late !== null) $user_attendances = $user_attendances->where('is_late', $is_late);
+                if($sort_type) $user_attendances = $user_attendances->orderBy('check_in', 'asc');
+                else $user_attendances = $user_attendances->orderBy('check_in', 'desc');
 
-    //             $user_attendances = $user_attendances->paginate($rows);
-    //             $user_attendances->withPath(env('APP_URL').'/getAttendancesUser'.$params);
-    //         }
+                $user_attendances = $user_attendances->paginate($rows);
+                $user_attendances->withPath(env('APP_URL').'/getAttendancesUser'.$params);
+            }
 
-    //         $is_late_count = 0;
-    //         $on_time_count = 0;
-    //         if($user_attendances->isEmpty()){
-    //             $data = (object)[
-    //                 "late_count" => $is_late_count,
-    //                 "on_time_count" => $on_time_count,
-    //                 "user_attendances" => $user_attendances
-    //             ];
-    //             return ["success" => true, "message" => "Data Attendances Masih Kosong", "data" => $data, "status" => 200];
-    //         }
+            $is_late_count = 0;
+            $on_time_count = 0;
+            if($user_attendances->isEmpty()){
+                $data = (object)[
+                    "late_count" => $is_late_count,
+                    "on_time_count" => $on_time_count,
+                    "user_attendances" => $user_attendances
+                ];
+                return ["success" => true, "message" => "Data Attendances Masih Kosong", "data" => $data, "status" => 200];
+            }
 
-    //         $is_late_days = [];
-    //         foreach($user_attendances as $user_attendance){
-    //             $attendance_day = date('m-d', strtotime($user_attendance->check_in));
-    //             $is_late_days[$attendance_day] = $user_attendance->is_late;
-    //             $user_attendance->geo_loc_check_in = json_decode($user_attendance->geo_loc_check_in);
-    //             $user_attendance->geo_loc_check_out = json_decode($user_attendance->geo_loc_check_out);
-    //         }
+            $is_late_days = [];
+            foreach($user_attendances as $user_attendance){
+                $attendance_day = date('m-d', strtotime($user_attendance->check_in));
+                $is_late_days[$attendance_day] = $user_attendance->is_late;
+                // $user_attendance->geo_loc_check_in = json_decode($user_attendance->geo_loc_check_in);
+                // $user_attendance->geo_loc_check_out = json_decode($user_attendance->geo_loc_check_out);
+                $user_attendance->geo_loc_check_in = $user_attendance->geo_loc_check_in ? json_decode($user_attendance->geo_loc_check_in)  : null;
+                $user_attendance->geo_loc_check_out = $user_attendance->geo_loc_check_out ? json_decode($user_attendance->geo_loc_check_out) : null;
+            }
 
-    //         foreach($is_late_days as $is_late_day){
-    //             if($is_late_day) $is_late_count++;
-    //             else $on_time_count++;
-    //         }
+            foreach($is_late_days as $is_late_day){
+                if($is_late_day) $is_late_count++;
+                else $on_time_count++;
+            }
 
-    //         $data = (object)[
-    //             "late_count" => $is_late_count,
-    //             "on_time_count" => $on_time_count,
-    //             "user_attendances" => $user_attendances
-    //         ];
-    //         return ["success" => true, "message" => "Berhasil Mengambil Data Attendances", "data" => $data, "status" => 200];
-    //     } catch(Exception $err){
-    //         return ["success" => false, "message" => $err, "status" => 400];
-    //     }
-    // }
+            $data = (object)[
+                "late_count" => $is_late_count,
+                "on_time_count" => $on_time_count,
+                "user_attendances" => $user_attendances
+            ];
+            return ["success" => true, "message" => "Berhasil Mengambil Data Attendances", "data" => $data, "status" => 200];
+        } catch(Exception $err){
+            return ["success" => false, "message" => $err->getMessage(), "status" => 400];
+        }
+    }
 
     public function getAttendanceLateCount($request, $route_name, $admin = false){
         $access = $this->globalService->checkRoute($route_name);
@@ -948,45 +959,45 @@ class AttendanceService{
         }
     }
 
-    // public function getAttendanceUserFunc($request, $route_name, $admin = false)
-    // {
-    //     $access = $this->globalService->checkRoute($route_name);
-    //     if($access["success"] === false) return $access;
+    public function getAttendanceUserFunc($request, $route_name, $admin = false)
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
 
-    //     try{
-    //         $login_id = auth()->user()->id;
+        try{
+            $login_id = auth()->user()->id;
 
-    //         $id = $request->get('id');
-    //         $data_user = AttendanceUser::join('users', 'users.id', '=', 'attendance_users.user_id')->where('attendance_users.id',$request->get('id'))->select('users.name','users.position')->first();
-    //         $name = $data_user->name;
-    //         $user_attendance = AttendanceUser::with(['evidence:link,description,fileable_id,fileable_type', 'attendanceCode'])->select('attendance_users.id', 'user_id', 'attendance_code_id', 'check_in', 'check_out','long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 'is_wfo', 'is_late', 'checked_out_by_system')
-    //         ->join('long_lat_lists AS check_in_list', function ($join) {
-    //             $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
-    //         })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
-    //             $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
-    //         })->find($id);
-    //         if(!$user_attendance) return ["success" => false, "message" => "User Attendance Tidak Ditemukan" , "status" => 400];
-    //         if($user_attendance->user_id !== $login_id && !$admin) return ["success" => false, "message" => "User Attendance Bukan Milik User Login" , "status" => 400];
+            $id = $request->get('id');
+            $data_user = AttendanceUser::join('users', 'users.id', '=', 'attendance_users.user_id')->where('attendance_users.id',$request->get('id'))->select('users.name','users.position')->first();
+            $name = $data_user->name;
+            $user_attendance = AttendanceUser::with(['evidence:link,description,fileable_id,fileable_type', 'attendanceCode'])->select('attendance_users.id', 'user_id', 'attendance_code_id', 'check_in', 'check_out','long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 'is_wfo', 'is_late', 'checked_out_by_system')
+            ->join('long_lat_lists AS check_in_list', function ($join) {
+                $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
+            })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
+                $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
+            })->find($id);
+            if(!$user_attendance) return ["success" => false, "message" => "User Attendance Tidak Ditemukan" , "status" => 400];
+            if($user_attendance->user_id !== $login_id && !$admin) return ["success" => false, "message" => "User Attendance Bukan Milik User Login" , "status" => 400];
 
-    //         $user_attendance->geo_loc_check_in = json_decode($user_attendance->geo_loc_check_in);
-    //         $user_attendance->geo_loc_check_out = json_decode($user_attendance->geo_loc_check_out);
-    //         $user_attendance->name = $name;
-    //         $attendance_activities = AttendanceActivity::with(['attendanceForm:id,name,details', 'chargeCode'])->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
-    //         $attendance_task_activities = AttendanceTaskActivity::with(['task', 'taskExport'])->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
-    //         $attendance_activities_count = count($attendance_activities);
-    //         $attendance_task_activities_count = count($attendance_task_activities);
-    //         $activities_count = $attendance_task_activities_count + $attendance_activities_count;
-    //         $data = (object)[
-    //             "user_attendance" => $user_attendance,
-    //             "attendance_activities" => $attendance_activities,
-    //             "attendance_task_activities" => $attendance_task_activities,
-    //             "activities_count" => $activities_count
-    //         ];
-    //         return ["success" => true, "message" => "Berhasil Mengambil Data Attendance", "data" => $data, "status" => 200];
-    //     } catch(Exception $err){
-    //         return ["success" => false, "message" => $err, "status" => 400];
-    //     }
-    // }
+            $user_attendance->geo_loc_check_in = json_decode($user_attendance->geo_loc_check_in);
+            $user_attendance->geo_loc_check_out = json_decode($user_attendance->geo_loc_check_out);
+            $user_attendance->name = $name;
+            $attendance_activities = AttendanceActivity::with(['attendanceForm:id,name,details', 'chargeCode'])->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
+            $attendance_task_activities = AttendanceTaskActivity::with(['task', 'taskExport'])->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
+            $attendance_activities_count = count($attendance_activities);
+            $attendance_task_activities_count = count($attendance_task_activities);
+            $activities_count = $attendance_task_activities_count + $attendance_activities_count;
+            $data = (object)[
+                "user_attendance" => $user_attendance,
+                "attendance_activities" => $attendance_activities,
+                "attendance_task_activities" => $attendance_task_activities,
+                "activities_count" => $activities_count
+            ];
+            return ["success" => true, "message" => "Berhasil Mengambil Data Attendance", "data" => $data, "status" => 200];
+        } catch(Exception $err){
+            return ["success" => false, "message" => $err, "status" => 400];
+        }
+    }
 
     public function getAttendanceUser($request, $route_name){
         return $this->getAttendanceUserFunc($request, $route_name);
@@ -996,46 +1007,46 @@ class AttendanceService{
         return $this->getAttendanceUserFunc($request, $route_name, true);
     }
 
-    // public function getAttendanceUserByDate($request, $route_name)
-    // {
-    //     $access = $this->globalService->checkRoute($route_name);
-    //     if($access["success"] === false) return $access;
+    public function getAttendanceUserByDate($request, $route_name)
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
 
-    //     try{
-    //         $login_id = auth()->user()->id;
+        try{
+            $login_id = auth()->user()->id;
 
-    //         $date = $request->date ?? date('Y-m-d');
-    //         $data_user = auth()->user()->name;
-    //         $name = auth()->user()->name;
-    //         $user_attendance = AttendanceUser::with(['evidence:link,description,fileable_id,fileable_type', 'attendanceCode'])->select('attendance_users.id', 'user_id', 'attendance_code_id', 'check_in', 'check_out','long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 'is_wfo', 'is_late', 'checked_out_by_system')
-    //         ->join('long_lat_lists AS check_in_list', function ($join) {
-    //             $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
-    //         })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
-    //             $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
-    //         })
-    //         ->where('user_id',$login_id)->whereDate('check_in',$date)
-    //         ->first();
-    //         if(!$user_attendance) return ["success" => false, "message" => "User Attendance Tidak Ditemukan" , "status" => 400];
+            $date = $request->date ?? date('Y-m-d');
+            $data_user = auth()->user()->name;
+            $name = auth()->user()->name;
+            $user_attendance = AttendanceUser::with(['evidence:link,description,fileable_id,fileable_type', 'attendanceCode'])->select('attendance_users.id', 'user_id', 'attendance_code_id', 'check_in', 'check_out','long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 'is_wfo', 'is_late', 'checked_out_by_system')
+            ->join('long_lat_lists AS check_in_list', function ($join) {
+                $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
+            })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
+                $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
+            })
+            ->where('user_id',$login_id)->whereDate('check_in',$date)
+            ->first();
+            if(!$user_attendance) return ["success" => false, "message" => "User Attendance Tidak Ditemukan" , "status" => 400];
 
-    //         $user_attendance->geo_loc_check_in = json_decode($user_attendance->geo_loc_check_in);
-    //         $user_attendance->geo_loc_check_out = json_decode($user_attendance->geo_loc_check_out);
-    //         $user_attendance->name = $name;
-    //         $attendance_activities = AttendanceActivity::with(['attendanceForm:id,name,details', 'chargeCode'])->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
-    //         $attendance_task_activities = AttendanceTaskActivity::with(['task', 'taskExport'])->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
-    //         $attendance_activities_count = count($attendance_activities);
-    //         $attendance_task_activities_count = count($attendance_task_activities);
-    //         $activities_count = $attendance_task_activities_count + $attendance_activities_count;
-    //         $data = (object)[
-    //             "user_attendance" => $user_attendance,
-    //             "attendance_activities" => $attendance_activities,
-    //             "attendance_task_activities" => $attendance_task_activities,
-    //             "activities_count" => $activities_count
-    //         ];
-    //         return ["success" => true, "message" => "Berhasil Mengambil Data Attendance", "data" => $data, "status" => 200];
-    //     } catch(Exception $err){
-    //         return ["success" => false, "message" => $err->getMessage(), "status" => 400];
-    //     }
-    // }
+            $user_attendance->geo_loc_check_in = json_decode($user_attendance->geo_loc_check_in);
+            $user_attendance->geo_loc_check_out = json_decode($user_attendance->geo_loc_check_out);
+            $user_attendance->name = $name;
+            $attendance_activities = AttendanceActivity::with(['attendanceForm:id,name,details', 'chargeCode'])->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
+            $attendance_task_activities = AttendanceTaskActivity::with(['task', 'taskExport'])->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
+            $attendance_activities_count = count($attendance_activities);
+            $attendance_task_activities_count = count($attendance_task_activities);
+            $activities_count = $attendance_task_activities_count + $attendance_activities_count;
+            $data = (object)[
+                "user_attendance" => $user_attendance,
+                "attendance_activities" => $attendance_activities,
+                "attendance_task_activities" => $attendance_task_activities,
+                "activities_count" => $activities_count
+            ];
+            return ["success" => true, "message" => "Berhasil Mengambil Data Attendance", "data" => $data, "status" => 200];
+        } catch(Exception $err){
+            return ["success" => false, "message" => $err->getMessage(), "status" => 400];
+        }
+    }
 
     private function addCheckEvidence($id, $file, $description)
     {
@@ -1095,168 +1106,304 @@ class AttendanceService{
         }
     }
 
-    // public function setAttendanceToggle($request, $route_name)
-    // {
-    //     $access = $this->globalService->checkRoute($route_name);
-    //     if($access["success"] === false) return $access;
+    private function getAttendanceDetail($attendance_id)
+    {
+        $attendance = AttendanceUser::with(['evidence:link,description,fileable_id,fileable_type','attendanceCode'])
+            ->select(
+                'attendance_users.id',
+                'user_id',
+                'attendance_code_id',
+                'check_in',
+                'check_out',
+                'long_check_in',
+                'lat_check_in',
+                'long_check_out',
+                'lat_check_out',
+                'check_in_list.geo_location as geo_loc_check_in',
+                'check_out_list.geo_location as geo_loc_check_out',
+                'is_wfo',
+                'is_late',
+                'checked_out_by_system',
+                'range_status_check_in',
+                'range_status_check_out'
+            )
+            ->join('long_lat_lists AS check_in_list', function ($join) {
+                $join->on('attendance_users.long_check_in','=','check_in_list.longitude')
+                    ->on('attendance_users.lat_check_in','=','check_in_list.latitude');
+            })
+            ->leftJoin('long_lat_lists AS check_out_list', function ($join) {
+                $join->on('attendance_users.long_check_out','=','check_out_list.longitude')
+                    ->on('attendance_users.lat_check_out','=','check_out_list.latitude');
+            })
+            ->where('attendance_users.id',$attendance_id)
+            ->first();
 
-    //     try{
-    //         $login_id = auth()->user()->id;
-    //         $lat = $request->get('lat');
-    //         $long = $request->get('long');
-    //         $company_id = $request->get('company_id') ?? auth()->user()->company_id;
-    //         $attendance_code_id = $request->get('attendance_code_id');
-    //         $attendance_code_data = AttendanceCode::where('id', $attendance_code_id)->first();
-    //         if($attendance_code_data->perlu_verifikasi==0) {
-    //             if(!$request->hasFile('evidence')) return ["success" => false, "message" => "Evidence belum diisi", "status" => 400];
-    //         } else {
-    //             if(!$request->hasFile('support_file')) return ["success" => false, "message" => "Support File belum diisi", "status" => 400];
-    //         }
-    //         if(!$lat) return ["success" => false, "message" => "Lat belum diisi", "status" => 400];
-    //         if(!$long) return ["success" => false, "message" => "Long belum diisi", "status" => 400];
-    //         $user_attendance = AttendanceUser::where('user_id', $login_id)->orderBy('check_in', 'desc')->first();
-    //         $lat = number_format($lat, 4);
-    //         $long = number_format($long, 4);
+        $attendance->geo_loc_check_in = $attendance->geo_loc_check_in ? json_decode($attendance->geo_loc_check_in) : null;
+        $attendance->geo_loc_check_out = $attendance->geo_loc_check_out ? json_decode($attendance->geo_loc_check_out) : null;
 
-    //         $long_lat = LongLatList::where('longitude', $long)->where('latitude', $lat)->first();
-    //         if(!$long_lat) $long_lat = LongLatList::create(['longitude' => $long, 'latitude' => $lat, 'attempts' => 0]);
+        return $attendance;
+    }
 
+    public function setAttendanceToggle($request, $route_name, $mobile = false)
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
+
+        try{
+            $login_id = auth()->user()->id;
+            $lat = $request->get('lat');
+            $long = $request->get('long');
+            $company_id = auth()->user()->company_id;
             
-    //         $current_timestamp = date('Y-m-d H:i:s');
-    //         if(!$user_attendance || $user_attendance->check_out) {
-    //             $is_late = $this->check_is_late($current_timestamp, $login_id);
-    //             $user_attendance = new AttendanceUser;
-    //             $user_attendance->user_id = $login_id;
-    //             $user_attendance->attendance_code_id = $attendance_code_id;
-    //             $user_attendance->long_check_in = $long;
-    //             $user_attendance->lat_check_in = $lat;
-    //             $user_attendance->check_in = $current_timestamp;
-    //             $user_attendance->is_wfo = $request->get('wfo', false);
-    //             // if($user_attendance->is_wfo){
-    //             //     //check if check in is more than 2km than company or not
-    //             //     $company = Company::where('id', $company_id)->first();
-    //             //     $lat_company = (float) $company->lat_address;
-    //             //     $long_company = (float) $company->long_address;
-    //             //     // convert from degrees to radians
-    //             //     $latFrom = deg2rad($lat_company);
-    //             //     $lonFrom = deg2rad($long_company);
-    //             //     $latTo = deg2rad((float) $lat);
-    //             //     $lonTo = deg2rad((float) $long);
+            $attendance_code_id = $request->get('attendance_code_id');
+            $attendance_code_data = AttendanceCode::where('id', $attendance_code_id)->first();
+            // if($attendance_code_data->perlu_verifikasi==0) {
+            //     if(!$request->hasFile('evidence')) return ["success" => false, "message" => "Evidence belum diisi", "status" => 400];
+            // } else {
+            //     if(!$request->hasFile('support_file')) return ["success" => false, "message" => "Support File belum diisi", "status" => 400];
+            // }
+            if(!$lat) return ["success" => false, "message" => "Lat belum diisi", "status" => 400];
+            if(!$long) return ["success" => false, "message" => "Long belum diisi", "status" => 400];
+            $user_attendance = AttendanceUser::where('user_id', $login_id)->orderBy('check_in', 'desc')->first();
+            
+            $current_timestamp = date('Y-m-d H:i:s');
+            if(!$user_attendance || $user_attendance->check_out) {
+                $is_late = $this->check_is_late($current_timestamp, $login_id);
+                $user_attendance = new AttendanceUser;
+                $user_attendance->user_id = $login_id;
+                $user_attendance->attendance_code_id = $attendance_code_id;
 
-    //             //     $latDelta = $latTo - $latFrom;
-    //             //     $lonDelta = $lonTo - $lonFrom;
+                $user_attendance->check_in = $current_timestamp;
+                $user_attendance->is_wfo = $request->get('wfo', false);
 
-    //             //     $angle = 2 * asin(sqrt(pow(sin($latDelta / 2), 2) +
-    //             //     cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)));
+                $lat = number_format($lat, 4);
+                $long = number_format($long, 4);
 
-    //             //     $distance = $angle * 6371000; //earth radius = 6371000
-    //             //     if($distance >= 2000) return ["success" => false, "message" => "Posisi lebih dari 2km dari alamat kantor", "status" => 200];
-    //             // }
-    //             $user_attendance->is_late = $is_late;
-    //             $user_attendance->checked_out_by_system = false;
-    //             $user_attendance->save();
-    //             if($attendance_code_data->perlu_verifikasi==0) {
-    //                 $file = $request->file('evidence');
-    //                 $this->addCheckEvidence($user_attendance->id, $file, "check_in_evidence");
-    //             } else {
-    //                 $attendance_verification = new AttendanceVerification;
-    //                 $attendance_verification->attendance_user_id=$user_attendance->id;
-    //                 $attendance_verification->status_verification='Waiting';
-    //                 $attendance_verification->save();
-    //                 $file = $request->file('support_file');
-    //                 $this->addCheckVerification($attendance_verification->id, $file, "file_support_attendance");
-    //             }
-    //             return ["success" => true, "message" => "Berhasil Check In", "status" => 200];
-    //         } else {
-    //             $today_attendance_activities = AttendanceActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
-    //             $today_attendance_task = AttendanceTaskActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
-    //             if(!count($today_attendance_activities) && !count($today_attendance_task)) return ["success" => false, "message" => "Tidak Bisa Melakukan Check Out Saat Aktivitas Belum Terisi" , "status" => 400];
-    //             $user_attendance->check_out = $current_timestamp;
-    //             $user_attendance->long_check_out = $long;
-    //             $user_attendance->lat_check_out = $lat;
-    //             $user_attendance->save();
-    //             $this->addCheckEvidence($user_attendance->id, $file, "check_out_evidence");
-    //             return ["success" => true, "message" => "Berhasil Check Out", "status" => 200];
-    //         }
-    //     } catch(Exception $err){
-    //         return ["success" => false, "message" => $err, "status" => 400];
-    //     }
-    // }
+                if($user_attendance->is_wfo) {
+                    $user_attendance = $this->setRangeRadius($user_attendance, $lat, $long, $company_id, true)['user_attendance'];
+                } 
+                
+                $user_attendance->is_late = $is_late;
+                $user_attendance->checked_out_by_system = false;
+                $user_attendance->save();
 
-    // public function setAttendanceToggleMobile($request, $route_name)
-    // {
-    //     $access = $this->globalService->checkRoute($route_name);
-    //     if($access["success"] === false) return $access;
+                // NON ATTENDANCE VERIFICATION VERSION
+                $file = $request->file('evidence');
+                if($mobile) {
+                    $file = $this->base64ToFile($request->get('evidence'));
+                }
+                $this->addCheckEvidence($user_attendance->id, $file, "check_in_evidence");
 
-    //     try{
-    //         $login_id = auth()->user()->id;
-    //         $attendance_code_id = $request->get('attendance_code_id');
-    //         $lat = $request->get('lat');
-    //         $long = $request->get('long');
-    //         $company_id = $request->get('company_id') ?? auth()->user()->company_id;
-    //         if(!$request->get('evidence')) return ["success" => false, "message" => "Evidence belum diisi", "status" => 400];
-    //         if(!$lat) return ["success" => false, "message" => "Lat belum diisi", "status" => 400];
-    //         if(!$long) return ["success" => false, "message" => "Long belum diisi", "status" => 400];
-    //         $user_attendance = AttendanceUser::where('user_id', $login_id)->orderBy('check_in', 'desc')->first();
-    //         $lat = number_format($lat, 4);
-    //         $long = number_format($long, 4);
+                $user_attendance_db = $this->getAttendanceDetail($user_attendance->id);
+                
+                // ATTENDANCE VERIFICATION VERSION
+                // if($attendance_code_data->perlu_verifikasi==0) {
+                //     $file = $request->file('evidence');
+                //     $this->addCheckEvidence($user_attendance->id, $file, "check_in_evidence");
+                // } else {
+                //     $attendance_verification = new AttendanceVerification;
+                //     $attendance_verification->attendance_user_id=$user_attendance->id;
+                //     $attendance_verification->status_verification='Waiting';
+                //     $attendance_verification->save();
+                //     $file = $request->file('support_file');
+                //     $this->addCheckVerification($attendance_verification->id, $file, "file_support_attendance");
+                // }
+                return ["success" => true, "message" => "Berhasil Check In", "status" => 200, "data" => $user_attendance_db];
+            } else {
+                $file = $request->file('evidence');
+                if($mobile) {
+                    $file = $this->base64ToFile($request->get('evidence'));
+                }
+                $today_attendance_activities = AttendanceActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
+                $today_attendance_task = AttendanceTaskActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
+                if(!count($today_attendance_activities) && !count($today_attendance_task)) return ["success" => false, "message" => "Tidak Bisa Melakukan Check Out Saat Aktivitas Belum Terisi" , "status" => 400];
+                $user_attendance->check_out = $current_timestamp;
 
-    //         $long_lat = LongLatList::where('longitude', $long)->where('latitude', $lat)->first();
-    //         if(!$long_lat) $long_lat = LongLatList::create(['longitude' => $long, 'latitude' => $lat, 'attempts' => 0]);
+                $user_attendance = $this->setRangeRadius($user_attendance, $lat, $long, $company_id, false)['user_attendance'];
 
-    //         // PROCESSING BASE64 IMAGE
-    //         $image = $request->get('evidence');
-    //         if (preg_match('/^data:image\/(\w+);base64,/', $image)) {
-    //             $image = preg_replace('/^data:image\/(\w+);base64,/', '', $image);
-    //         }
-    //         $image = str_replace([" ", "\n", "\r"], "", $image);
+                $user_attendance->save();
+                $this->addCheckEvidence($user_attendance->id, $file, "check_out_evidence");
+                $user_attendance_db = $this->getAttendanceDetail($user_attendance->id);
+                
+                return ["success" => true, "message" => "Berhasil Check Out", "status" => 200, "data" => $user_attendance_db];
+            }
+        } catch(Exception $err){
+            return ["success" => false, "message" => $err->getMessage(), "status" => 400];
+        }
+    }
 
-    //         $bin = base64_decode($image);
+    public function setRangeRadius($user_attendance, $lat, $long, $company_id, $check_in)
+    {
+        $company = Company::where('id', $company_id)->first();
+        $status = $company->name." IN_RANGE";
+        $company->range_radius = $company->range_radius ? $company->range_radius : 200; // default range radius 200 meter
+        if($company == null || $company->lat_address == null || $company->long_address == null) {
+            $status = "NO_GEO_DATA";
+            if($check_in) {
+                if($user_attendance != null) $user_attendance->range_status_check_in = "NO_GEO_DATA";
+            } else {
+                if($user_attendance != null) $user_attendance->range_status_check_out = "NO_GEO_DATA";
+            }
+            return [
+                'user_attendance' => $user_attendance,
+                'status' => $status,
+            ];
+        }
+        $lat_company = (float) $company->lat_address;
+        $long_company = (float) $company->long_address;
+        // convert from degrees to radians
+        $latFrom = deg2rad($lat_company);
+        $lonFrom = deg2rad($long_company);
+        $latTo = deg2rad((float) $lat);
+        $lonTo = deg2rad((float) $long);
 
-    //         // make temp file
-    //         $tmpFilePath = sys_get_temp_dir() . '/' . random_int(1, 9999);
-    //         $filename = $login_id . '_' . date('Y-m-d-H-i-s') . '.jpg';
-    //         file_put_contents($tmpFilePath, $bin);
-    //         $tmpFile = new FileFile($tmpFilePath);
-    //         $file = new UploadedFile(
-    //             $tmpFile->getPathname(),
-    //             $filename,
-    //             $tmpFile->getMimeType(),
-    //             0,
-    //             true
-    //         );
+        $latDelta = $latTo - $latFrom;
+        $lonDelta = $lonTo - $lonFrom;
 
-    //         $current_timestamp = date('Y-m-d H:i:s');
-    //         if(!$user_attendance || $user_attendance->check_out) {
-    //             $is_late = $this->check_is_late($current_timestamp, $login_id);
-    //             $user_attendance = new AttendanceUser;
-    //             $user_attendance->user_id = $login_id;
-    //             $user_attendance->attendance_code_id = $attendance_code_id;
-    //             $user_attendance->long_check_in = $long;
-    //             $user_attendance->lat_check_in = $lat;
-    //             $user_attendance->check_in = $current_timestamp;
-    //             $user_attendance->is_wfo = $request->get('wfo', false);
-    //             $user_attendance->is_late = $is_late;
-    //             $user_attendance->checked_out_by_system = false;
-    //             $user_attendance->save();
-    //             $this->addCheckEvidence($user_attendance->id, $file, "check_in_evidence", true);
-    //             $res = $this->addCheckEvidence('10', $file, "check_in_evidence");
-    //             return ["success" => true, "message" => "Berhasil Check In", "status" => 200];
-    //         } else {
-    //             $today_attendance_activities = AttendanceActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
-    //             $today_attendance_task = AttendanceTaskActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
-    //             if(!count($today_attendance_activities) && !count($today_attendance_task)) return ["success" => false, "message" => "Tidak Bisa Melakukan Check Out Saat Aktivitas Belum Terisi" , "status" => 400];
-    //             $user_attendance->check_out = $current_timestamp;
-    //             $user_attendance->long_check_out = $long;
-    //             $user_attendance->lat_check_out = $lat;
-    //             $user_attendance->save();
-    //             $this->addCheckEvidence($user_attendance->id, $file, "check_out_evidence");
-    //             return ["success" => true, "message" => "Berhasil Check Out", "status" => 200];
-    //         }
-    //     } catch(Exception $err){
-    //         return ["success" => false, "message" => $err->getMessage(), "status" => 400];
-    //     }
-    // }
+        $angle = 2 * asin(sqrt(pow(sin($latDelta / 2), 2) +
+        cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)));
+
+        $distance = $angle * 6371000; //earth radius = 6371000
+        if($distance >= $company->range_radius) {
+            $status = "OUT_OF_RANGE";
+            if($check_in) {
+                if($user_attendance != null) $user_attendance->range_status_check_in = "OUT_OF_RANGE";
+            } else {
+                if($user_attendance != null) $user_attendance->range_status_check_out = "OUT_OF_RANGE";
+            }
+
+            $long_lat = LongLatList::where('longitude', $long)->where('latitude', $lat)->first();
+            if(!$long_lat) $long_lat = LongLatList::create(['longitude' => $long, 'latitude' => $lat, 'attempts' => 0]);
+        } else {
+            if($check_in) {
+                if($user_attendance != null) $user_attendance->range_status_check_in = $company->name." IN_RANGE";
+            } else {
+                if($user_attendance != null) $user_attendance->range_status_check_out = $company->name." IN_RANGE";
+            }
+
+            $long_lat = LongLatList::where('longitude', $long)->where('latitude', $lat)->first();
+            if(!$long_lat) $long_lat = LongLatList::create(['longitude' => $long, 'latitude' => $lat, 'attempts' => 0]);
+        }
+
+        if($user_attendance != null) {
+            if($check_in) {
+                $user_attendance->long_check_in = $long;
+                $user_attendance->lat_check_in = $lat;
+            } else {
+                $user_attendance->long_check_out = $long;
+                $user_attendance->lat_check_out = $lat;
+            }
+        }
+            
+        return [
+            'user_attendance' => $user_attendance,
+            'distance' => $distance,
+            'status' => $status,
+            'company_radius' => $company->range_radius 
+        ];
+    }
+
+    private function base64ToFile($image)
+    {
+        $login_id = auth()->user()->id;
+
+        if (preg_match('/^data:image\/(\w+);base64,/', $image)) {
+            $image = preg_replace('/^data:image\/(\w+);base64,/', '', $image);
+        }
+        $image = str_replace([" ", "\n", "\r"], "", $image);
+
+        $bin = base64_decode($image);
+
+        // make temp file
+        $tmpFilePath = sys_get_temp_dir() . '/' . random_int(1, 9999);
+        $filename = $login_id . '_' . date('Y-m-d-H-i-s') . '.jpg';
+        file_put_contents($tmpFilePath, $bin);
+        $tmpFile = new FileFile($tmpFilePath);
+        $file = new UploadedFile(
+            $tmpFile->getPathname(),
+            $filename,
+            $tmpFile->getMimeType(),
+            0,
+            true
+        );
+
+        return $file;
+    }
+
+    public function setAttendanceToggleMobile($request, $route_name)
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if($access["success"] === false) return $access;
+
+        try{
+            $login_id = auth()->user()->id;
+            $attendance_code_id = $request->get('attendance_code_id');
+            $lat = $request->get('lat');
+            $long = $request->get('long');
+            $company_id = $request->get('company_id') ?? auth()->user()->company_id;
+            if(!$request->get('evidence')) return ["success" => false, "message" => "Evidence belum diisi", "status" => 400];
+            if(!$lat) return ["success" => false, "message" => "Lat belum diisi", "status" => 400];
+            if(!$long) return ["success" => false, "message" => "Long belum diisi", "status" => 400];
+            $user_attendance = AttendanceUser::where('user_id', $login_id)->orderBy('check_in', 'desc')->first();
+            $lat = number_format($lat, 4);
+            $long = number_format($long, 4);
+
+            $long_lat = LongLatList::where('longitude', $long)->where('latitude', $lat)->first();
+            if(!$long_lat) $long_lat = LongLatList::create(['longitude' => $long, 'latitude' => $lat, 'attempts' => 0]);
+
+            // PROCESSING BASE64 IMAGE
+            $image = $request->get('evidence');
+            if (preg_match('/^data:image\/(\w+);base64,/', $image)) {
+                $image = preg_replace('/^data:image\/(\w+);base64,/', '', $image);
+            }
+            $image = str_replace([" ", "\n", "\r"], "", $image);
+
+            $bin = base64_decode($image);
+
+            // make temp file
+            $tmpFilePath = sys_get_temp_dir() . '/' . random_int(1, 9999);
+            $filename = $login_id . '_' . date('Y-m-d-H-i-s') . '.jpg';
+            file_put_contents($tmpFilePath, $bin);
+            $tmpFile = new FileFile($tmpFilePath);
+            $file = new UploadedFile(
+                $tmpFile->getPathname(),
+                $filename,
+                $tmpFile->getMimeType(),
+                0,
+                true
+            );
+
+            $current_timestamp = date('Y-m-d H:i:s');
+            if(!$user_attendance || $user_attendance->check_out) {
+                $is_late = $this->check_is_late($current_timestamp, $login_id);
+                $user_attendance = new AttendanceUser;
+                $user_attendance->user_id = $login_id;
+                $user_attendance->attendance_code_id = $attendance_code_id;
+                $user_attendance->long_check_in = $long;
+                $user_attendance->lat_check_in = $lat;
+                $user_attendance->check_in = $current_timestamp;
+                $user_attendance->is_wfo = $request->get('wfo', false);
+                $user_attendance->is_late = $is_late;
+                $user_attendance->checked_out_by_system = false;
+                $user_attendance->save();
+                $this->addCheckEvidence($user_attendance->id, $file, "check_in_evidence", true);
+                $res = $this->addCheckEvidence('10', $file, "check_in_evidence");
+                return ["success" => true, "message" => "Berhasil Check In", "status" => 200];
+            } else {
+                $today_attendance_activities = AttendanceActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
+                $today_attendance_task = AttendanceTaskActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
+                if(!count($today_attendance_activities) && !count($today_attendance_task)) return ["success" => false, "message" => "Tidak Bisa Melakukan Check Out Saat Aktivitas Belum Terisi" , "status" => 400];
+                $user_attendance->check_out = $current_timestamp;
+                $user_attendance->long_check_out = $long;
+                $user_attendance->lat_check_out = $lat;
+                $user_attendance->save();
+                $this->addCheckEvidence($user_attendance->id, $file, "check_out_evidence");
+                return ["success" => true, "message" => "Berhasil Check Out", "status" => 200];
+            }
+        } catch(Exception $err){
+            return ["success" => false, "message" => $err->getMessage(), "status" => 400];
+        }
+    }
 
     // Attendance Project
     public function getAttendanceProjects($request, $route_name)
@@ -2035,487 +2182,241 @@ class AttendanceService{
         return new LengthAwarePaginator($items->forPage($page, $perPage), $items->count(), $perPage, $page, $options);
     }
 
-    // production services
 
-    public function addAttendanceActivity($request, $route_name)
+    public function exportTimesheetUser($request, $route_name)
     {
         $access = $this->globalService->checkRoute($route_name);
-        if($access["success"] === false) return $access;
+        if ($access["success"] === false) return $access;
 
-        $login_id = auth()->user()->id;
-        $attendance_form_id = $request->get('attendance_form_id');
-        $attendance_form = AttendanceForm::find($attendance_form_id);
-        if($attendance_form === null) return ["success" => false, "message" => "Id Form Tidak Ditemukan", "status" => 400];
-        $last_check_in = AttendanceUser::where('user_id', $login_id)->orderBy('check_in', 'desc')->first();
-        if($last_check_in->check_out) return ["success" => false, "message" => "Silahkan Lakukan Check In Terlebih Dahulu", "status" => 400];
-        $activity_details = $request->get('details', []);
-        ksort($activity_details);
-        $fileArray = []; // index => [ "key" : value, "value" : value ]
-        $arr_details = array_column($attendance_form->details, 'key');
-        foreach($attendance_form->details as $form_detail){
-            $search = array_search($form_detail['key'], array_column($activity_details, 'key'));
-            if($search === false) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum diisi" , "status" => 400];
-            if($form_detail['type'] === 6){
-                $file = $request->file("details.$search.value",NULL);
-                $isFile = is_file($file);
-                if($form_detail['required'] && !$isFile) return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe file" , "status" => 400];
-                else if($isFile) {
-                    $activity_details[$search]['value'] = true;
-                }
-                else $activity_details[$search]['value'] = NULL;
+        $from = $request->get('from');
+        $to = $request->get('to');
+        $user_id = $request->get('user_id');
 
-                $fileArray[$search] = [
-                    "key" => $form_detail['key'],
-                    "file" => $file
+        // --- Required check
+        if (!$from || !$to || !$user_id) {
+            return [
+                "success" => false,
+                "message" => "From, To, dan User ID wajib diisi",
+                "status" => 400
+            ];
+        }
+
+        // --- Date format validation (Y-m-d)
+        try {
+            $fromDate = Carbon::createFromFormat('Y-m-d', $from);
+            $toDate = Carbon::createFromFormat('Y-m-d', $to);
+
+            // ensure exact format match (no 2025-13-99 trick)
+            if ($fromDate->format('Y-m-d') !== $from ||
+                $toDate->format('Y-m-d') !== $to) {
+                throw new \Exception();
+            }
+        } catch (\Exception $e) {
+            return [
+                "success" => false,
+                "message" => "Format tanggal harus Y-m-d dan tanggal harus valid",
+                "status" => 400
+            ];
+        }
+
+        // --- Logical date check
+        if ($toDate->lt($fromDate)) {
+            return [
+                "success" => false,
+                "message" => "Tanggal 'to' tidak boleh lebih kecil dari 'from'",
+                "status" => 400
+            ];
+        }
+
+        // --- User validation
+        $user = User::find($user_id);
+        if (!$user) {
+            return [
+                "success" => false,
+                "message" => "User tidak ditemukan",
+                "status" => 404
+            ];
+        }
+
+        $excel = $this->timesheetExport($fromDate->format('Y-m-d'), $toDate->format('Y-m-d'), $user_id);
+
+        return [
+            "success" => true,
+            "message" => "Berhasil Export Timesheet",
+            "data" => $excel,
+            "status" => 200
+        ];
+    }
+
+
+    private function timesheetExport($from, $to, $user_id)
+    {
+        $fileName = 'Timesheet_' . date('Ymd_His') . '.xlsx';
+
+        return Excel::download(
+            new TimesheetExport($from, $to, $user_id),
+            $fileName
+        );
+    }
+
+    public function createAttendanceCorrection($request, $route_name)
+    {
+        try {
+            $user_id = $request->get('user_id');
+            $date = $request->get('date');
+            $types = $request->get('type'); // array
+            $times = $request->get('corrected_time'); // array
+            $notes = $request->get('notes');
+
+            if (!$user_id || !$date || !$types || !$times) {
+                return [
+                    'success' => false,
+                    'message' => 'Missing required fields',
+                    'status' => 400
                 ];
             }
-            // if(!isset($activity_details[$search]['value']) || ($form_detail['required'] && $activity_details[$search]['value'] === "")) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
-            if(!isset($activity_details[$search]['value']) && $form_detail['required']) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
-            if($form_detail['type'] === 3){
-                if(gettype($activity_details[$search]['value']) !== "array") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe array", "status" => 400];
-            } else if($form_detail['type'] !== 6) {
-                if(gettype($activity_details[$search]['value']) !== "string") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe string", "status" => 400];
+
+            if (!is_array($types) || !is_array($times) || count($types) !== count($times)) {
+                return [
+                    'success' => false,
+                    'message' => 'type and corrected_time must be arrays with same length',
+                    'status' => 400
+                ];
             }
-        }
 
-        $details = array();
-        foreach($activity_details as $activity_detail){
-            $search = array_search($activity_detail['key'], $arr_details);
-            if($search !== false){
-                $details[] = $activity_detail;
+            // 🔍 Find attendance
+            $attendance = AttendanceUser::where('user_id', $user_id)
+                ->whereDate('check_in', $date)
+                ->first();
+
+            $createAttendance = false;
+            // 🆕 CREATE (BYPASS like setAttendanceToggle but simplified)
+            if (!$attendance) {
+
+
+                $attendance = new AttendanceUser();
+                $attendance->user_id = $user_id;
+
+                // default flags (bypass)
+                $attendance->is_wfo = false;
+                $attendance->is_late = false;
+                $attendance->checked_out_by_system = false;
+
+                // safe defaults (adjust if NOT nullable)
+                $attendance->lat_check_in = null;
+                $attendance->long_check_in = null;
+                $attendance->lat_check_out = null;
+                $attendance->long_check_out = null;
+                $createAttendance = true;
+                
             }
-        }
-        $attendance_activity = new AttendanceActivity;
-        $attendance_activity->user_id = auth()->user()->id;
-        $attendance_activity->attendance_form_id = $attendance_form_id;
-        // $attendance_activity->attendance_project_id = $request->get('attendance_project_id');
-        // $attendance_activity->attendance_project_status_id = $request->get('attendance_project_status_id');
-        $attendance_activity->updated_at = date('Y-m-d H:i:s');
-        $attendance_activity->details = $details;
 
-        try{
-            $attendance_activity->save();
+            $createdCorrections = [];
 
-            $attendance_id = $attendance_activity->id;
-            foreach($fileArray as $index => $value){
-                if(!$activity_details[$index]['value']) continue;
-                $uploadFile = $this->addAttendanceActivityFile($attendance_id, $value['file'], $value['key']);
-                if($uploadFile['success']) $activity_details[$index]['value'] = $uploadFile['new_data']->link;
-            }
-            $attendance_activity->details = $details;
-            $attendance_activity->save();
+            // 🔁 Process each correction
+            foreach ($types as $index => $type) {
+                $corrected_time = $times[$index];
 
-            return ["success" => true, "message" => "Attendance Activity Berhasil Dibuat", "id" => $attendance_activity->id, "status" => 200];
-        } catch(Exception $err){
-            return ["success" => false, "message" => $err, "status" => 400];
-        }
-    }
-
-    public function updateAttendanceActivity($request, $route_name)
-    {
-        $access = $this->globalService->checkRoute($route_name);
-        if($access["success"] === false) return $access;
-
-        $id = $request->get('id');
-        $attendance_activity = AttendanceActivity::find($id);
-        if($attendance_activity === null) return ["success" => false, "message" => "Id Tidak Ditemukan", "status" => 400];
-        if($attendance_activity->user_id !== auth()->user()->id) return ["success" => false, "message" => "Aktivitas bukan milik user login", "status" => 400];
-        if(date('Y-m-d', strtotime($attendance_activity->updated_at)) !== date('Y-m-d')) return ["success" => false, "message" => "Aktivitas selain hari ini tidak dapat dihapus", "status" => 400];
-        $attendance_form = AttendanceForm::find($attendance_activity->attendance_form_id);
-        if($attendance_form === null) return ["success" => false, "message" => "Id Form Tidak Ditemukan", "status" => 400];
-        $activity_details = $request->get('details', []);
-        ksort($activity_details);
-        $fileArray = []; // index => [ "key" : value, "value" : value ]
-        $old_activity_details = $attendance_activity->details;
-        foreach($attendance_form->details as $form_detail){
-            $search = array_search($form_detail['key'], array_column($activity_details, 'key'));
-            if($search === false) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum diisi" , "status" => 400];
-            if($form_detail['type'] === 6){
-                $file = $request->file("details.$search.value",NULL);
-                $isFile = is_file($file);
-                $search_old = array_search($form_detail['key'], array_column($old_activity_details, 'key'));
-                // if($form_detail['required'] && !$isFile && $old_activity_details[$search_old]['value'] == NULL) return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe file" , "status" => 400];
-                // else if($isFile) {
-                //     $activity_details[$search]['value'] = true;
-                // }else {
-                //     if(!isset($activity_details[$search]['value'])) $activity_details[$search]['value'] = NULL;
-                //     else $activity_details[$search]['value'] = $activity_details[$search]['value'] == $old_activity_details[$search_old]['value'] ? $activity_details[$search]['value'] : NULL;
-                // }
-                $activity_details[$search]['value'] = isset($activity_details[$search]['value']) && $activity_details[$search]['value'] ? $activity_details[$search]['value'] : NULL ;
-                $isSameValue = $activity_details[$search]['value'] == $old_activity_details[$search_old]['value'];
-                if($form_detail['required'] && !$isFile && (!$activity_details[$search]['value'] || !$isSameValue)) return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe file" , "status" => 400];
-                else if($isFile) {
-                    $activity_details[$search]['value'] = true;
-                }else {
-                    $activity_details[$search]['value'] = $isSameValue? $activity_details[$search]['value'] : NULL;
+                if (!in_array($type, [
+                    AttendanceCorrection::TYPE_CHECK_IN,
+                    AttendanceCorrection::TYPE_CHECK_OUT
+                ])) {
+                    return [
+                        'success' => false,
+                        'message' => "Invalid type at index {$index}",
+                        'status' => 400
+                    ];
                 }
 
-
-                $fileArray[$search] = [
-                    "key" => $form_detail['key'],
-                    "file" => $file
-                ];
-
-            }
-            // if(!isset($activity_details[$search]['value']) || ($form_detail['required'] && $activity_details[$search]['value'] === "")) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
-            if(!isset($activity_details[$search]['value']) && $form_detail['required']) return ["success" => false, "message" => "Detail aktivitas dengan nama ".$form_detail['name']." belum memiliki value" , "status" => 400];
-            if($form_detail['type'] === 3){
-                if(gettype($activity_details[$search]['value']) !== "array") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe array", "status" => 400];
-            } else if($form_detail['type'] !== 6) {
-                if(gettype($activity_details[$search]['value']) !== "string") return ["success" => false, "message" => "Value pada detail aktivitas dengan nama ".$form_detail['name']." harus bertipe string", "status" => 400];
-            }
-        }
-        $current_time = date('Y-m-d H:i:s');
-        $attendance_activity->updated_at = $current_time;
-        $attendance_activity->details = $activity_details;
-        try{
-
-            $id = $attendance_activity->id;
-
-            foreach($fileArray as $index => $value){
-                if($activity_details[$index]['value'] === true){
-                    $old_activity_details[$index]['value'];
-                    $deleteOldFile = File::where(['fileable_id' => $id, 'description' => $value['key']])
-                    ->whereNull('deleted_at')
-                    ->update(['deleted_at' => $current_time]);
-                    $uploadFile = $this->addAttendanceActivityFile($id, $value['file'], $value['key']);
-                    if($uploadFile['success']) $activity_details[$index]['value'] = $uploadFile['new_data']->link;
-                }else if($activity_details[$search]['value'] === NULL){
-                    $deleteOldFile = File::where(['fileable_id' => $id, 'description' => $value['key']])
-                    ->whereNull('deleted_at')
-                    ->update(['deleted_at' => $current_time]);
+                // 🛠 Apply correction
+                if ($type === AttendanceCorrection::TYPE_CHECK_IN) {
+                    $attendance->check_in = Carbon::parse($corrected_time);
+                    if ($createAttendance) {
+                        $attendance->range_status_check_in = "IN_RANGE";
+                    }
+                } else {
+                    $attendance->check_out = Carbon::parse($corrected_time);
+                    if ($createAttendance) {
+                        $attendance->range_status_check_out = "IN_RANGE";
+                    }
                 }
+
+                // 📝 Store correction
+                $correction = AttendanceCorrection::create([
+                    'attendance_user_id' => $attendance->id,
+                    'type' => $type,
+                    'corrected_time' => $corrected_time,
+                    'requested_at' => Carbon::now(),
+                    'status' => AttendanceCorrection::STATUS_APPLIED,
+                    'notes' => $notes
+                ]);
+
+                $createdCorrections[] = $correction;
             }
-            $attendance_activity->details = $activity_details;
-            $attendance_activity->save();
-            return ["success" => true, "message" => "Attendance Activity Berhasil Diperbarui", "status" => 200];
-        } catch(Exception $err){
-            return ["success" => false, "message" => $err, "status" => 400];
+
+            // 💾 Save attendance once after loop
+            $attendance->save();
+
+            return [
+                'success' => true,
+                'message' => 'Corrections applied successfully',
+                'data' => $createdCorrections,
+                'status' => 200
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+                'status' => 500
+            ];
         }
     }
 
-    public function getAttendancesUser($request, $route_name)
+
+    public function getAttendanceUserByUserAndDate($request, $route_name)
     {
-        $access = $this->globalService->checkRoute($route_name);
-        if($access["success"] === false) return $access;
+        try {
+            $user_id = $request->get('user_id');
+            $date = $request->get('date');
 
-        try{
-            $login_id = auth()->user()->id;
-            $rows = $request->get('rows', 10);
-            $is_all = $request->get('is_all', 0);
-            $is_wfo = $request->get('is_wfo', null);
-            $is_late = $request->get('is_late', null);
-            $sort_type = $request->get('sort_type', 0);
-            if($rows > 100) $rows = 100;
-            if($rows < 1) $rows = 10;
-
-            // $user_attendances = AttendanceUser::where('user_id', $login_id)->whereDate('check_in', '>', date("Y-m-d", strtotime("-1 months")))->orderBy('check_in', 'asc')->get();
-            $user_attendances = AttendanceUser::with('evidence:link,description,fileable_id,fileable_type')->select('attendance_users.id', 'user_id', 'check_in', 'check_out','long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 'is_wfo', 'is_late', 'checked_out_by_system')
-            ->join('long_lat_lists AS check_in_list', function ($join) {
-                $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
-            })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
-                $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
-            })->where('user_id', $login_id)
-            ->whereDate('check_in', '>', date("Y-m-d", strtotime("-1 months")));
-
-            if($is_all){
-                $user_attendances = $user_attendances->orderBy('check_in', 'desc')->get();
-            } else {
-                $params = "?rows=$rows";
-                if($is_wfo) $params = "$params&is_wfo=$is_wfo";
-                if($is_late) $params = "$params&is_late=$is_late";
-                if($sort_type) $params = "$params&sort_type=$sort_type";
-
-                if($is_wfo !== null) $user_attendances = $user_attendances->where('is_wfo', $is_wfo);
-                if($is_late !== null) $user_attendances = $user_attendances->where('is_late', $is_late);
-                if($sort_type) $user_attendances = $user_attendances->orderBy('check_in', 'asc');
-                else $user_attendances = $user_attendances->orderBy('check_in', 'desc');
-
-                $user_attendances = $user_attendances->paginate($rows);
-                $user_attendances->withPath(env('APP_URL').'/getAttendancesUser'.$params);
-            }
-
-            $is_late_count = 0;
-            $on_time_count = 0;
-            if($user_attendances->isEmpty()){
-                $data = (object)[
-                    "late_count" => $is_late_count,
-                    "on_time_count" => $on_time_count,
-                    "user_attendances" => $user_attendances
+            if (!$user_id || !$date) {
+                return [
+                    'success' => false,
+                    'message' => 'user_id and date are required',
+                    'status' => 400
                 ];
-                return ["success" => true, "message" => "Data Attendances Masih Kosong", "data" => $data, "status" => 200];
             }
 
-            $is_late_days = [];
-            foreach($user_attendances as $user_attendance){
-                $attendance_day = date('m-d', strtotime($user_attendance->check_in));
-                $is_late_days[$attendance_day] = $user_attendance->is_late;
-                $user_attendance->geo_loc_check_in = json_decode($user_attendance->geo_loc_check_in);
-                $user_attendance->geo_loc_check_out = json_decode($user_attendance->geo_loc_check_out);
-            }
+            // 📌 Get Attendance
+            $attendance = AttendanceUser::where('user_id', $user_id)
+                ->whereDate('check_in', $date)
+                ->first();
 
-            foreach($is_late_days as $is_late_day){
-                if($is_late_day) $is_late_count++;
-                else $on_time_count++;
-            }
+            // 📌 Get Schedule + Shift
+            $schedule = Schedule::with('shift')
+                ->where('user_id', $user_id)
+                ->where('date', $date)
+                ->first();
 
-            $data = (object)[
-                "late_count" => $is_late_count,
-                "on_time_count" => $on_time_count,
-                "user_attendances" => $user_attendances
+            return [
+                'success' => true,
+                'data' => [
+                    'attendance' => $attendance,
+                    'schedule' => $schedule,
+                    'shift' => $schedule ? $schedule->shift : null
+                ],
+                'status' => 200
             ];
-            return ["success" => true, "message" => "Berhasil Mengambil Data Attendances", "data" => $data, "status" => 200];
-        } catch(Exception $err){
-            return ["success" => false, "message" => $err, "status" => 400];
-        }
-    }
 
-    public function getAttendanceActivities($request, $route_name)
-    {
-        $access = $this->globalService->checkRoute($route_name);
-        if($access["success"] === false) return $access;
-        try{
-            $last_two_month = date("Y-m-d", strtotime("-2 months"));
-            $today = date('Y-m-d');
-            $login_id = auth()->user()->id;
-            $today_attendance_activities = AttendanceActivity::where('user_id', $login_id)->whereDate('updated_at', '=', $today)->get();
-            $last_two_month_attendance_activities = AttendanceActivity::where('user_id', $login_id)->whereDate('updated_at', '>', $last_two_month)->whereDate('updated_at', '<>', $today)->get();
-            $data = (object)[
-                "today_activities" => $today_attendance_activities,
-                "last_two_month_activities" => $last_two_month_attendance_activities
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+                'status' => 500
             ];
-            return ["success" => true, "message" => "Attendance Activities Berhasil Diambil", "data" => $data, "status" => 200];
-
-        } catch(Exception $err){
-            return ["success" => false, "message" => $err, "status" => 400];
         }
     }
 
-    public function setAttendanceToggle($request, $route_name)
-    {
-        $access = $this->globalService->checkRoute($route_name);
-        if($access["success"] === false) return $access;
 
-        try{
-            $login_id = auth()->user()->id;
-            $lat = $request->get('lat');
-            $long = $request->get('long');
-            $company_id = $request->get('company_id') ?? auth()->user()->company_id;
-            if(!$request->hasFile('evidence')) return ["success" => false, "message" => "Evidence belum diisi", "status" => 400];
-            if(!$lat) return ["success" => false, "message" => "Lat belum diisi", "status" => 400];
-            if(!$long) return ["success" => false, "message" => "Long belum diisi", "status" => 400];
-            $user_attendance = AttendanceUser::where('user_id', $login_id)->orderBy('check_in', 'desc')->first();
-            $lat = number_format($lat, 4);
-            $long = number_format($long, 4);
-
-            $long_lat = LongLatList::where('longitude', $long)->where('latitude', $lat)->first();
-            if(!$long_lat) $long_lat = LongLatList::create(['longitude' => $long, 'latitude' => $lat, 'attempts' => 0]);
-
-            $file = $request->file('evidence');
-            $current_timestamp = date('Y-m-d H:i:s');
-            if(!$user_attendance || $user_attendance->check_out) {
-                $is_late = $this->check_is_late($current_timestamp, $login_id);
-                $user_attendance = new AttendanceUser;
-                $user_attendance->user_id = $login_id;
-                $user_attendance->long_check_in = $long;
-                $user_attendance->lat_check_in = $lat;
-                $user_attendance->check_in = $current_timestamp;
-                $user_attendance->is_wfo = $request->get('wfo', false);
-
-                // // check in radius 2km from company if is_wfo true
-                // if($user_attendance->is_wfo){
-                //     //check if check in is more than 2km than company or not
-                //     $company = Company::where('id', $company_id)->first();
-                //     $lat_company = (float) $company->lat_address;
-                //     $long_company = (float) $company->long_address;
-                //     // convert from degrees to radians
-                //     $latFrom = deg2rad($lat_company);
-                //     $lonFrom = deg2rad($long_company);
-                //     $latTo = deg2rad((float) $lat);
-                //     $lonTo = deg2rad((float) $long);
-
-                //     $latDelta = $latTo - $latFrom;
-                //     $lonDelta = $lonTo - $lonFrom;
-
-                //     $angle = 2 * asin(sqrt(pow(sin($latDelta / 2), 2) +
-                //     cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)));
-
-                //     $distance = $angle * 6371000; //earth radius = 6371000
-                //     if($distance >= 2000) return ["success" => false, "message" => "Posisi lebih dari 2km dari alamat kantor", "status" => 200];
-                // }
-
-                $user_attendance->is_late = $is_late;
-                $user_attendance->checked_out_by_system = false;
-                $user_attendance->save();
-                $this->addCheckEvidence($user_attendance->id, $file, "check_in_evidence");
-                return ["success" => true, "message" => "Berhasil Check In", "status" => 200];
-            } else {
-                $today_attendance_activities = AttendanceActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
-                $today_attendance_task = AttendanceTaskActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
-                if(!count($today_attendance_activities) && !count($today_attendance_task)) return ["success" => false, "message" => "Tidak Bisa Melakukan Check Out Saat Aktivitas Belum Terisi" , "status" => 400];
-                $user_attendance->check_out = $current_timestamp;
-                $user_attendance->long_check_out = $long;
-                $user_attendance->lat_check_out = $lat;
-                $user_attendance->save();
-                $this->addCheckEvidence($user_attendance->id, $file, "check_out_evidence");
-                return ["success" => true, "message" => "Berhasil Check Out", "status" => 200];
-            }
-        } catch(Exception $err){
-            return ["success" => false, "message" => $err, "status" => 400];
-        }
-    }
-
-    public function setAttendanceToggleMobile($request, $route_name)
-    {
-        $access = $this->globalService->checkRoute($route_name);
-        if($access["success"] === false) return $access;
-
-        try{
-            $login_id = auth()->user()->id;
-            $lat = $request->get('lat');
-            $long = $request->get('long');
-            $company_id = $request->get('company_id') ?? auth()->user()->company_id;
-            if(!$request->get('evidence')) return ["success" => false, "message" => "Evidence belum diisi", "status" => 400];
-            if(!$lat) return ["success" => false, "message" => "Lat belum diisi", "status" => 400];
-            if(!$long) return ["success" => false, "message" => "Long belum diisi", "status" => 400];
-            $user_attendance = AttendanceUser::where('user_id', $login_id)->orderBy('check_in', 'desc')->first();
-            $lat = number_format($lat, 4);
-            $long = number_format($long, 4);
-
-            $long_lat = LongLatList::where('longitude', $long)->where('latitude', $lat)->first();
-            if(!$long_lat) $long_lat = LongLatList::create(['longitude' => $long, 'latitude' => $lat, 'attempts' => 0]);
-
-            // PROCESSING BASE64 IMAGE
-            $image = $request->get('evidence');
-            if (preg_match('/^data:image\/(\w+);base64,/', $image)) {
-                $image = preg_replace('/^data:image\/(\w+);base64,/', '', $image);
-            }
-            $image = str_replace([" ", "\n", "\r"], "", $image);
-
-            $bin = base64_decode($image);
-
-            // make temp file
-            $tmpFilePath = sys_get_temp_dir() . '/' . random_int(1, 9999);
-            $filename = $login_id . '_' . date('Y-m-d-H-i-s') . '.jpg';
-            file_put_contents($tmpFilePath, $bin);
-            $tmpFile = new FileFile($tmpFilePath);
-            $file = new UploadedFile(
-                $tmpFile->getPathname(),
-                $filename,
-                $tmpFile->getMimeType(),
-                0,
-                true
-            );
-
-            $current_timestamp = date('Y-m-d H:i:s');
-            if(!$user_attendance || $user_attendance->check_out) {
-                $is_late = $this->check_is_late($current_timestamp, $login_id);
-                $user_attendance = new AttendanceUser;
-                $user_attendance->user_id = $login_id;
-                $user_attendance->long_check_in = $long;
-                $user_attendance->lat_check_in = $lat;
-                $user_attendance->check_in = $current_timestamp;
-                $user_attendance->is_wfo = $request->get('wfo', false);
-                $user_attendance->is_late = $is_late;
-                $user_attendance->checked_out_by_system = false;
-                $user_attendance->save();
-                $this->addCheckEvidence($user_attendance->id, $file, "check_in_evidence", true);
-                $res = $this->addCheckEvidence('10', $file, "check_in_evidence");
-                return ["success" => true, "message" => "Berhasil Check In", "status" => 200];
-            } else {
-                $today_attendance_activities = AttendanceActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
-                $today_attendance_task = AttendanceTaskActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
-                if(!count($today_attendance_activities) && !count($today_attendance_task)) return ["success" => false, "message" => "Tidak Bisa Melakukan Check Out Saat Aktivitas Belum Terisi" , "status" => 400];
-                $user_attendance->check_out = $current_timestamp;
-                $user_attendance->long_check_out = $long;
-                $user_attendance->lat_check_out = $lat;
-                $user_attendance->save();
-                $this->addCheckEvidence($user_attendance->id, $file, "check_out_evidence");
-                return ["success" => true, "message" => "Berhasil Check Out", "status" => 200];
-            }
-        } catch(Exception $err){
-            return ["success" => false, "message" => $err->getMessage(), "status" => 400];
-        }
-    }
-
-    public function getAttendanceUserByDate($request, $route_name)
-    {
-        $access = $this->globalService->checkRoute($route_name);
-        if($access["success"] === false) return $access;
-
-        try{
-            $login_id = auth()->user()->id;
-
-            $date = $request->date ?? date('Y-m-d');
-            $data_user = auth()->user()->name;
-            $name = auth()->user()->name;
-            $user_attendance = AttendanceUser::with('evidence:link,description,fileable_id,fileable_type')->select('attendance_users.id', 'user_id', 'check_in', 'check_out','long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 'is_wfo', 'is_late', 'checked_out_by_system')
-            ->join('long_lat_lists AS check_in_list', function ($join) {
-                $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
-            })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
-                $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
-            })
-            ->where('user_id',$login_id)->whereDate('check_in',$date)
-            ->first();
-            if(!$user_attendance) return ["success" => false, "message" => "User Attendance Tidak Ditemukan" , "status" => 400];
-
-            $user_attendance->geo_loc_check_in = json_decode($user_attendance->geo_loc_check_in);
-            $user_attendance->geo_loc_check_out = json_decode($user_attendance->geo_loc_check_out);
-            $user_attendance->name = $name;
-            $attendance_activities = AttendanceActivity::with('attendanceForm:id,name,details')->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
-            $attendance_task_activities = AttendanceTaskActivity::with(['task', 'taskExport'])->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
-            $attendance_activities_count = count($attendance_activities);
-            $attendance_task_activities_count = count($attendance_task_activities);
-            $activities_count = $attendance_task_activities_count + $attendance_activities_count;
-            $data = (object)[
-                "user_attendance" => $user_attendance,
-                "attendance_activities" => $attendance_activities,
-                "attendance_task_activities" => $attendance_task_activities,
-                "activities_count" => $activities_count
-            ];
-            return ["success" => true, "message" => "Berhasil Mengambil Data Attendance", "data" => $data, "status" => 200];
-        } catch(Exception $err){
-            return ["success" => false, "message" => $err->getMessage(), "status" => 400];
-        }
-    }
-
-    public function getAttendanceUserFunc($request, $route_name, $admin = false)
-    {
-        $access = $this->globalService->checkRoute($route_name);
-        if($access["success"] === false) return $access;
-
-        try{
-            $login_id = auth()->user()->id;
-
-            $id = $request->get('id');
-            $data_user = AttendanceUser::join('users', 'users.id', '=', 'attendance_users.user_id')->where('attendance_users.id',$request->get('id'))->select('users.name','users.position')->first();
-            $name = $data_user->name;
-            $user_attendance = AttendanceUser::with('evidence:link,description,fileable_id,fileable_type')->select('attendance_users.id', 'user_id', 'check_in', 'check_out','long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 'is_wfo', 'is_late', 'checked_out_by_system')
-            ->join('long_lat_lists AS check_in_list', function ($join) {
-                $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
-            })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
-                $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
-            })->find($id);
-            if(!$user_attendance) return ["success" => false, "message" => "User Attendance Tidak Ditemukan" , "status" => 400];
-            if($user_attendance->user_id !== $login_id && !$admin) return ["success" => false, "message" => "User Attendance Bukan Milik User Login" , "status" => 400];
-
-            $user_attendance->geo_loc_check_in = json_decode($user_attendance->geo_loc_check_in);
-            $user_attendance->geo_loc_check_out = json_decode($user_attendance->geo_loc_check_out);
-            $user_attendance->name = $name;
-            $attendance_activities = AttendanceActivity::with('attendanceForm:id,name,details')->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
-            $attendance_task_activities = AttendanceTaskActivity::with(['task', 'taskExport'])->where('user_id', $user_attendance->user_id)->whereDate('updated_at', '=', date('Y-m-d', strtotime($user_attendance->check_in)))->get();
-            $attendance_activities_count = count($attendance_activities);
-            $attendance_task_activities_count = count($attendance_task_activities);
-            $activities_count = $attendance_task_activities_count + $attendance_activities_count;
-            $data = (object)[
-                "user_attendance" => $user_attendance,
-                "attendance_activities" => $attendance_activities,
-                "attendance_task_activities" => $attendance_task_activities,
-                "activities_count" => $activities_count
-            ];
-            return ["success" => true, "message" => "Berhasil Mengambil Data Attendance", "data" => $data, "status" => 200];
-        } catch(Exception $err){
-            return ["success" => false, "message" => $err, "status" => 400];
-        }
-    }
 }

@@ -101,9 +101,10 @@ $router->group(['middleware' => 'auth'], function ($router) {
     //Agent Routes
     $router->get('/getAgentDetail', 'UserController@getAgentDetail');
     $router->get('/getAgentList', 'UserController@getAgentList');
+    $router->get('/getAgentListDropdown', 'UserController@getAgentListDropdown');
     $router->get('/getAgentEmployeeList', 'UserController@getAgentEmployeeList');
     $router->post('/addAgentMember', 'UserController@addAgentMember');
-     $router->post('/addConnectAgent', 'UserController@addConnectAgent');
+    $router->post('/addConnectAgent', 'UserController@addConnectAgent');
     $router->post('/updateAgentDetail', 'UserController@updateAgentDetail');
     $router->put('/changeAgentPassword', 'UserController@changeAgentPassword');
     $router->put('/agentActivation', 'UserController@agentActivation');
@@ -447,6 +448,8 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->delete('/deleteAttendanceForm', 'AttendanceController@deleteAttendanceForm');
     $router->delete('/removeUserAttendanceForm', 'AttendanceController@removeUserAttendanceForm');
 
+    $router->post('/createAttendanceCorrection', 'AttendanceController@createAttendanceCorrection');
+    $router->get('/getAttendanceUserByUserAndDate', 'AttendanceController@getAttendanceUserByUserAndDate');
 
     //Attendance Verification
     $router->get('/getAttendanceVerifications', 'AttendanceVerificationController@getAttendanceVerifications');
@@ -494,6 +497,9 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->get('/getTimeSheet', 'AttendanceController@getTimeSheet');
     $router->get('/getAttendanceRecap', 'AttendanceController@getAttendanceRecap');
     $router->get('/exportAttendanceRecap', 'AttendanceController@exportAttendanceRecap');
+
+    $router->get('/exportTimesheetUser', 'AttendanceController@exportTimesheetUser');
+    $router->post('/checkRadius', 'AttendanceController@checkRadius');
 
     //Attendance Project Routes
     $router->get('/getAttendanceProjects', 'AttendanceController@getAttendanceProjects');
@@ -927,6 +933,9 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->delete('/deleteSchedule', 'ScheduleController@deleteSchedule');
     $router->delete('/deleteAllSchedule', 'ScheduleController@deleteAllSchedule');
     $router->get('/getCurrentSchedule', 'ScheduleController@getCurrentSchedule');
+
+    $router->post('/addSingleSchedule', 'ScheduleController@addSingleSchedule');
+    $router->get('/exportSchedules', 'ScheduleController@exportSchedules');
 
     // Announcement
     $router->get('/getAnnouncements', 'AnnouncementController@getAnnouncements');

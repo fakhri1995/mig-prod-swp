@@ -46,6 +46,8 @@ import {
   AttendanceFormAktivitasServiceQueryKeys,
   AttendanceService,
 } from "apis/attendance";
+import { CompanyService, CompanyServiceQueryKeys } from "apis/company";
+import { AgentService } from "apis/user";
 
 import { DownloadIcon2Svg, InfoCircleIconSvg, XIconSvg } from "../../../icon";
 import ExportActivityTemplate from "../ExportActivityTemplate";
@@ -104,6 +106,8 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
   const [selectedFormAktivitasId, setSelectedFormAktivitasId] = useState<
     Array<number> | undefined
   >(undefined);
+  const [selectedCompanyId, setSelectedCompanyId] = useState<number>();
+  const [selectedStaff, setSelectedStaff] = useState<number[]>([]);
 
   const [dataFormat, setDataFormat] = useState({
     from: null,
@@ -145,6 +149,39 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
           id: formAktivitasDatum.id,
           name: formAktivitasDatum.name,
         })),
+    }
+  );
+  const { data: companyData, refetch: findCompany } = useQuery(
+    ["COMPANY_LIST"],
+    () => CompanyService.getCompanyClientList(axiosClient, true),
+    {
+      select: (res) =>
+        res.data.data.map((company) => ({
+          id: company.id,
+          name: company.name,
+        })),
+    }
+  );
+  const {
+    data: agentsData,
+    refetch: findAgents,
+    isLoading: agentsLoading,
+  } = useQuery(
+    ["GET_AGENTS", selectedCompanyId],
+    () =>
+      AgentService.getAgentListDropdown(true, axiosClient, {
+        company_id: selectedCompanyId,
+      }),
+    {
+      enabled: !!selectedCompanyId,
+      select: (res) => {
+        return res?.data?.data?.map((agent) => ({
+          id: agent.id,
+          name: agent.name,
+          position: agent.position,
+          profile_image: agent.profile_image,
+        }));
+      },
     }
   );
 
@@ -197,14 +234,12 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
          * 1. Form Aktivitas is required
          * 2. Transform array of selected staff (string) into their respective ID (number)
          */
+        console.log("fieldValues.selected_staff ", fieldValues.selected_staff);
         if (exportAsAdmin) {
-          fieldValues.selected_staff.map((staffName) => {
-            const staff = dataFormAktifitas.find(
-              (staff) => staff.name === staffName
-            );
-
+          fieldValues.selected_staff.map((staff) => {
+            console.log("staff ", staff);
             if (staff) {
-              staffIds.push(staff.id);
+              staffIds.push(parseInt(staff));
             }
           });
         }
@@ -407,6 +442,21 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
     [exportAsAdmin]
   );
 
+  const handleOnChangeCompany = useCallback(
+    (value: number | undefined) => {
+      if (!exportAsAdmin) {
+        return;
+      }
+      if (value === undefined) {
+        setSelectedCompanyId(undefined);
+        return;
+      } else {
+        setSelectedCompanyId(value);
+      }
+    },
+    [exportAsAdmin]
+  );
+
   /**
    * Handler ketika User mencari nama form aktivitas
    */
@@ -429,31 +479,26 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
     if (!form || !exportAsAdmin) {
       return;
     }
-    setNamaTempSelected([]);
+    setSelectedStaff([]);
     form.setFields([{ name: "selected_staff", value: [] }]);
-  }, [form, formAktivitasStaffList, exportAsAdmin]);
+  }, [form, agentsData, exportAsAdmin]);
 
   const handleOnSelectAllStaff = useCallback(() => {
     if (!form || !exportAsAdmin) {
       return;
     }
-    // setNamaSelected([])
-    // setNamaTempSelected([])
     let formAktivitasStaffListOnlyName = [];
-    if (Array.isArray(formAktivitasStaffList)) {
-      formAktivitasStaffList?.map((data_user) =>
-        data_user.users.map((user) =>
-          formAktivitasStaffListOnlyName.push(user.name)
-        )
+    if (Array.isArray(agentsData)) {
+      agentsData?.map((data_user) =>
+        formAktivitasStaffListOnlyName.push(data_user.id)
       );
     }
+    setSelectedStaff(formAktivitasStaffListOnlyName);
 
-    setNamaSelected(formAktivitasStaffListOnlyName);
-    setNamaTempSelected(formAktivitasStaffListOnlyName);
     form.setFields([
       { name: "selected_staff", value: formAktivitasStaffListOnlyName || [] },
     ]);
-  }, [form, formAktivitasStaffList, exportAsAdmin]);
+  }, [form, agentsData, exportAsAdmin]);
 
   const handleOnSelectStaff = (value) => {
     let dataNamaTemp = namaTempSelected;
@@ -566,6 +611,16 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
     });
   }, [selectedFormAktivitasId]);
 
+  //   useEffect(() => {
+  //   getCompanyStaffList({
+  //     queryKey: [
+  //       CompanyServiceQueryKeys,
+  //       selectedCompanyId,
+  //     ],
+  //     exact: true,
+  //   });
+  // }, [selectedCompanyId]);
+
   useEffect(() => {
     let dataForm = [];
     if (Array.isArray(formAktivitasStaffList)) {
@@ -596,6 +651,9 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
   const handleCancelModalPdf = () => {
     setModalConfirmExportPdf(false);
   };
+  useEffect(() => {
+    findCompany();
+  }, []);
 
   return (
     <DrawerCore
@@ -659,53 +717,28 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
               {exportAsAdmin && (
                 <>
                   {/* Select Form Aktivitas */}
+
                   <div className="flex flex-row space-x-2 items-center">
+                    {/* COMPANY */}
                     <Form.Item
-                      name="form_aktivitas"
-                      label="Activity Form"
-                      className="w-full "
+                      label="Company"
+                      className="w-full"
+                      name="company"
                       rules={[{ required: true }]}
                     >
-                      {/* <> */}
                       <Select
+                        placeholder="Select Company"
                         showSearch
-                        mode={"multiple"}
                         allowClear
-                        // className="dontShow"
-                        placeholder="Select activity form"
-                        optionFilterProp="children"
-                        // value={selectedFormAktivitasId}
-                        filterSort={(optionA, optionB) => {
-                          if (isSortAsc) {
-                            return String(optionA.children ?? "")
-                              .toLowerCase()
-                              .localeCompare(
-                                String(optionB?.children ?? "").toLowerCase()
-                              );
-                          } else {
-                            return 1;
-                          }
-                        }}
-                        onChange={handleOnChangeFormAktivitas}
-                        onSearch={handleOnSearchFormAktivitas}
+                        onChange={handleOnChangeCompany}
                       >
-                        {formAktivitasData?.map(({ id, name }) => (
-                          <Option key={id} value={id}>
-                            {name}
+                        {companyData?.map((company) => (
+                          <Option key={company.id} value={company.id}>
+                            {company.name}
                           </Option>
                         ))}
                       </Select>
-                      {/* </> */}
                     </Form.Item>
-
-                    <div className="mt-3">
-                      <ButtonSys
-                        type={isSortAsc ? "primary" : "default"}
-                        onClick={() => setIsSortAsc(!isSortAsc)}
-                      >
-                        <SortAscendingOutlined />
-                      </ButtonSys>
-                    </div>
                   </div>
 
                   {/* Selected form tags - commented because still causes bugs */}
@@ -744,87 +777,86 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
 
                   {/* Selectable staff */}
                   <Form.Item label="Select Staff" required className="relative">
-                    {Array.isArray(formAktivitasStaffList) &&
-                      formAktivitasStaffList.length > 0 &&
-                      namaSelected.length == namaTempSelected.length &&
-                      namaSelected.length != 0 && (
+                    {Array.isArray(agentsData) &&
+                      agentsData.length > 0 &&
+                      selectedStaff.length === agentsData.length && (
                         <Button
                           type="link"
-                          onClick={handleOnUnSelectAllStaff}
-                          className="absolute -top-8 right-0 p-0 m-0 border text-primary100 hover:text-primary75 active:text-primary75 focus:text-primary75"
+                          onClick={() => handleOnUnSelectAllStaff()}
+                          className="absolute -top-8 right-0 p-0 m-0 border text-primary100 hover:text-primary75"
                         >
                           Deselect All
                         </Button>
                       )}
-                    {Array.isArray(formAktivitasStaffList) &&
-                      formAktivitasStaffList.length > 0 &&
-                      dataFormAktifitas.length > 0 &&
-                      namaSelected.length > namaTempSelected.length && (
+
+                    {Array.isArray(agentsData) &&
+                      agentsData.length > 0 &&
+                      selectedStaff?.length < agentsData.length && (
                         <Button
                           type="link"
-                          onClick={handleOnSelectAllStaff}
-                          className="absolute -top-8 right-0 p-0 m-0 border text-primary100 hover:text-primary75 active:text-primary75 focus:text-primary75"
+                          onClick={() => handleOnSelectAllStaff()}
+                          className="absolute -top-8 right-0 p-0 m-0 border text-primary100 hover:text-primary75"
                         >
                           Select All
                         </Button>
                       )}
 
-                    {!formAktivitasStaffList &&
-                      !formAktivitasStaffListLoading && (
-                        <div
-                          className="flex gap-2 items-center bg-secondary100 bg-opacity-10
-                        text-secondary100 py-2 px-3 rounded "
-                        >
-                          <InfoCircleIconSvg size={18} />
-                          <p className="mig-caption">
-                            Please select the Activity Form first to select
-                            staff.
-                          </p>
-                        </div>
-                      )}
+                    {!selectedCompanyId && (
+                      <div
+                        className="flex gap-2 items-center bg-secondary100 bg-opacity-10
+      text-secondary100 py-2 px-3 rounded "
+                      >
+                        <InfoCircleIconSvg size={18} />
+                        <p className="mig-caption">
+                          Please select the Company first to select staff.
+                        </p>
+                      </div>
+                    )}
 
-                    {Array.isArray(formAktivitasStaffList) &&
-                      dataFormAktifitas.length < 1 && (
-                        <div
-                          className="flex gap-2 items-center bg-secondary100 bg-opacity-10
-                      text-secondary100 py-2 px-3 rounded "
-                        >
-                          <InfoCircleIconSvg size={18} />
-                          <p className="mig-caption">
-                            Activity Form has no staff yet.
-                          </p>
-                        </div>
-                      )}
-                    {dataFormAktifitas?.length > 0 && (
+                    {selectedCompanyId && agentsData?.length === 0 && (
+                      <div
+                        className="flex gap-2 items-center bg-secondary100 bg-opacity-10
+      text-secondary100 py-2 px-3 rounded "
+                      >
+                        <InfoCircleIconSvg size={18} />
+                        <p className="mig-caption">Company has no staff yet.</p>
+                      </div>
+                    )}
+
+                    {agentsData?.length > 0 && (
                       <Form.Item
                         name="selected_staff"
                         rules={[{ required: true }]}
                         shouldUpdate
                       >
-                        <Checkbox.Group className="w-full">
-                          <div className="flex flex-col space-x-0 space-y-4">
-                            {dataFormAktifitas.map((user) => (
+                        <Checkbox.Group
+                          className="w-full"
+                          value={selectedStaff}
+                          onChange={(value) =>
+                            setSelectedStaff(value as number[])
+                          }
+                        >
+                          <div className="flex flex-col space-y-4">
+                            {agentsData.map((user) => (
                               <div
                                 key={user.id}
                                 className={`flex w-full justify-between items-center border py-1 px-3 rounded-[5px] ${
-                                  namaTempSelected.includes(user.name)
+                                  selectedStaff.includes(user.id)
                                     ? "bg-backdrop border-primary100"
                                     : ""
                                 }`}
                               >
                                 <div className="flex items-center space-x-4">
-                                  {/* Profile Picture */}
                                   <div className="w-8 h-8 bg-mono80 rounded-full overflow-hidden">
                                     <img
                                       src={generateStaticAssetUrl(
-                                        user.profile_image.link
+                                        user.profile_image?.link
                                       )}
                                       alt={`${user.name}'s Avatar`}
                                       className="w-full h-full bg-cover"
                                     />
                                   </div>
 
-                                  {/* Staff name */}
                                   <div>
                                     <p className="text-mono30 mig-body">
                                       {user.name}
@@ -834,12 +866,8 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
                                     </p>
                                   </div>
                                 </div>
-                                <Checkbox
-                                  value={user.name}
-                                  onChange={(e) => {
-                                    handleOnSelectStaff(e);
-                                  }}
-                                />
+
+                                <Checkbox value={user.id} />
                               </div>
                             ))}
                           </div>

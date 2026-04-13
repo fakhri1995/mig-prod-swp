@@ -81,6 +81,24 @@ export interface ScheduleUserData {
   company: ScheduleCompanyData;
 }
 
+export interface ScheduleUserDataCreate {
+  user_id: number;
+  shift_id: number;
+  id: number;
+  email: string;
+  name: string;
+  nip: string;
+  phone_number: string;
+  company_id: number;
+  role: number;
+  position: string;
+  is_enabled: number;
+  date: string;
+  created_time: string;
+  deleted_at?: string | null;
+  company: ScheduleCompanyData;
+}
+
 export interface ScheduleCompanyData {
   id: number;
   parent_id: number;
@@ -120,6 +138,12 @@ export interface IAddSchedulePayload {
 export interface IUpdateSchedulePayload {
   id: number;
   shift_id: number;
+}
+
+export interface ICreateSchedulePayload {
+  user_id: number;
+  shift_id: number;
+  date: string;
 }
 
 /**

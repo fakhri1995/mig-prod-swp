@@ -247,7 +247,6 @@ export const useGetAttendeeInfo = (isEnabled: boolean = true) => {
     if (!attendancesLog) {
       return;
     }
-
     /** Special case: when the user is new or the data is just empty */
     if (attendancesLog.user_attendances.length === 0) {
       setHasCheckedInToday(false);
@@ -314,7 +313,8 @@ export const useToggleCheckInCheckOut = () => {
 type DynamicTableTypes = {
   key: number;
   updated_at: string;
-
+  charge_code_name: string;
+  charge_code_id: number;
   [key: string]: string | number;
 };
 
@@ -442,6 +442,8 @@ export const useGetUserAttendanceActivities = (
       const buffer: DynamicTableTypes = {
         key: activity.id,
         updated_at: activity.updated_at.toString(),
+        charge_code_name: activity?.charge_code?.name,
+        charge_code_id: activity?.charge_code_id,
       };
 
       activity.details.forEach((activityDetail) => {
@@ -708,6 +710,8 @@ export const useGetAttendanceDetailDataSource = (attendanceId: number) => {
     rawDataSource.forEach((activity) => {
       const buffer: DynamicTableTypes = {
         key: activity.id,
+        charge_code_name: activity?.charge_code?.name,
+        charge_code_id: activity?.charge_code?.id,
         updated_at: activity.updated_at.toString(),
       };
 

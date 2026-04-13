@@ -68,4 +68,19 @@ class ScheduleController extends Controller
         $response = $this->scheduleService->getCurrentSchedule($request, $route_name);
         return response()->json($response, $response['status']);
     }
+
+    public function addSingleSchedule(Request $request)
+    {
+        $route_name = "SCHEDULE_ADD_SINGLE";
+
+        $response = $this->scheduleService->addSingleSchedule($request, $route_name);
+        return response()->json($response, $response['status']);
+    }
+
+    public function exportSchedules(Request $request)
+    {
+        $route_name = "SCHEDULE_EXPORT";
+        return $this->scheduleService->exportSchedules($request, $route_name);
+
+    }
 }

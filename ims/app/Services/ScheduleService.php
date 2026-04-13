@@ -8,6 +8,8 @@ use App\Shift;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\SchedulesMergedExport;
 
 class ScheduleService
 {
@@ -46,7 +48,7 @@ class ScheduleService
         $end_at = date('Y-m-d', strtotime($request->start_at . ' + 7 days'));
 
         try {
-            $users = $this->userService->getUserList($request, $this->agent_role_id, true);
+            $users = $this->userService->getUserList($request, $this->agent_role_id, false, true);
             $users = $users->with(['schedule' => function ($q) use ($start_at, $end_at) {
                 $q->with(['shift'])
                     ->whereBetween('date', [$start_at, $end_at]);
@@ -294,6 +296,98 @@ class ScheduleService
         }
     }
 
+    public function addSingleSchedule($request, $route_name): array
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if ($access["success"] === false) return $access;
+
+        $rules = [
+            'user_id' => 'required|numeric|exists:users,id',
+            'shift_id' => 'required|numeric|exists:shifts,id',
+            'date' => 'required|date_format:Y-m-d',
+        ];
+
+        $validator = Validator::make($request->all(), $rules);
+        if ($validator->fails()) {
+            return [
+                "success" => false,
+                "message" => $validator->errors()->all(),
+                "status" => 400
+            ];
+        }
+
+        try {
+            DB::beginTransaction();
+
+            // 🔍 Get shift
+            $shift = Shift::find($request->shift_id);
+
+            if (!$shift) {
+                return [
+                    "success" => false,
+                    "message" => "Shift tidak ditemukan",
+                    "status" => 400
+                ];
+            }
+
+            // 🔍 Check if libur
+            $libur = $shift->start_at == '00:00:00' && $shift->end_at == '00:00:00';
+
+            // ❌ If not libur, prevent duplicate
+            if (!$libur) {
+                $exists = Schedule::where('user_id', $request->user_id)
+                    ->where('date', $request->date)
+                    ->with('user')
+                    ->first();
+
+                if ($exists) {
+                    return [
+                        "success" => false,
+                        "message" => "User sudah memiliki jadwal di tanggal tersebut",
+                        "data" => $exists,
+                        "status" => 400
+                    ];
+                }
+            }
+
+            // 💾 Insert / Update
+            if ($libur) {
+                $schedule = Schedule::updateOrCreate(
+                    [
+                        'user_id' => $request->user_id,
+                        'date' => $request->date
+                    ],
+                    [
+                        'shift_id' => $request->shift_id
+                    ]
+                );
+            } else {
+                $schedule = Schedule::create([
+                    'user_id' => $request->user_id,
+                    'shift_id' => $request->shift_id,
+                    'date' => $request->date
+                ]);
+            }
+
+            DB::commit();
+
+            return [
+                "success" => true,
+                "message" => "Schedule berhasil ditambahkan",
+                "data" => $schedule,
+                "status" => 200
+            ];
+
+        } catch (\Exception $err) {
+            DB::rollBack();
+            return [
+                "success" => false,
+                "message" => $err->getMessage(),
+                "status" => 400
+            ];
+        }
+    }
+
     function deleteSchedule($request, $route_name): array
     {
         $access = $this->globalService->checkRoute($route_name);
@@ -376,6 +470,45 @@ class ScheduleService
             return ["success" => true, "message" => "Data Berhasil Diambil", "data" => $schedule, "status" => 200];
         } catch (\Exception $err) {
             return ["success" => false, "message" => $err->getMessage(), "status" => 400];
+        }
+    }
+
+    public function exportSchedules($request, $route_name)
+    {
+        $access = $this->globalService->checkRoute($route_name);
+        if ($access["success"] === false) return $access;
+
+        try {
+            $from = $request->get('from', null);
+            $to = $request->get('to', null);
+            $user_ids = $request->get('user_ids', []);
+
+            // default fallback
+            if (!$from) {
+                $from = date("Y-m-d", strtotime("-1 month"));
+            }
+
+            if (!$to) {
+                $to = date("Y-m-d");
+            }
+            $fileName = "ScheduleReport.xlsx";
+
+            return Excel::download(
+                new SchedulesMergedExport($from, $to, $user_ids),
+                $fileName,
+                \Maatwebsite\Excel\Excel::XLSX,
+                [
+                    'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+                ]
+            );
+
+        } catch (\Exception $err) {
+            return [
+                "success" => false,
+                "message" => $err->getMessage(),
+                "status" => 400
+            ];
         }
     }
 }
