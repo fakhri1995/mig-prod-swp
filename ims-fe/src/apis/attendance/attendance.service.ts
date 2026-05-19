@@ -161,8 +161,7 @@ export class AttendanceService {
       addQueryPrefix: true,
     });
 
-    const isExportMany =
-      criteria.attendance_form_id !== undefined &&
+    const isExportMany = criteria.user_ids !== undefined;
       criteria.user_ids !== undefined;
 
     const endpoint = isExportMany

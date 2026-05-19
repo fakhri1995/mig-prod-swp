@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Services\AndroidService;
+use App\Services\AttendanceService;
 
 class AndroidController extends Controller
 {
@@ -13,9 +14,10 @@ class AndroidController extends Controller
      * @return void
     */
 
-    public function __construct()
+    public function __construct(AttendanceService $attendanceService)
     {
-        $this->androidService = new AndroidService;
+        $this->attendanceService = $attendanceService;
+        $this->androidService = new AndroidService($attendanceService);
     }
 
     public function getMainAndroid(Request $request)

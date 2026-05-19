@@ -306,4 +306,38 @@ class UserController extends Controller
         $response = $this->userService->deleteGuest($id, $route_name);
         return response()->json($response, $response['status']);
     }
+
+    public function getAgentEmployeeList(Request $request)
+    {
+        $route_name = "AGENT_EMPLOYEE_GET";
+        
+        $id = $request->get('id', null);
+        $response = $this->userService->getAgentEmployeeList($id, $route_name);
+        return response()->json($response, $response['status']);
+    }
+     public function addConnectAgent(Request $request)
+    {
+        $route_name = "AGENT_CONNECT_ADD";
+        
+        $response = $this->userService->addConnectAgent($request, $route_name);
+        return response()->json($response, $response['status']);
+    }
+
+    public function getPicList(Request $request)
+    {
+        $route_name = "REQUESTERS_GET";
+        
+        $response = $this->userService->getPicList($request, $route_name);
+        return response()->json($response, $response['status']);
+    }
+
+    public function getAgentListDropdown(Request $request)
+    {
+        $route_name = "AGENT_GET";
+        
+        $response = $this->userService->getAgentDropdownList($request, $route_name);
+        return response()->json($response, $response['status']);
+    }
+
+    
 }

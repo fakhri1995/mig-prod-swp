@@ -103,6 +103,7 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
     placement: null,
     form_activity_name: null,
   });
+  const [loadingExport,setLoadingExport] = useState(false);
   const [selectedFormAktivitasId, setSelectedFormAktivitasId] = useState<
     Array<number> | undefined
   >(undefined);
@@ -234,10 +235,10 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
          * 1. Form Aktivitas is required
          * 2. Transform array of selected staff (string) into their respective ID (number)
          */
-        console.log("fieldValues.selected_staff ", fieldValues.selected_staff);
+        // console.log("fieldValues.selected_staff ", fieldValues.selected_staff);
         if (exportAsAdmin) {
           fieldValues.selected_staff.map((staff) => {
-            console.log("staff ", staff);
+            // console.log("staff ", staff);
             if (staff) {
               staffIds.push(parseInt(staff));
             }
@@ -245,6 +246,7 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
         }
 
         try {
+          setLoadingExport(true);
           const payload = {
             from,
             to,
@@ -260,11 +262,12 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
             payload
           )) as AttendanceExportExcelDataResult;
           downloadFile(file, fileName);
+          setLoadingExport(false);
 
           notificationSuccess({
             message: `Successfully downloaded file ${fileName}`,
           });
-          onClose();
+          handleClose();
         } catch (error) {
           notificationError({
             message: `Failed to download file. ${
@@ -525,14 +528,15 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
     const fieldData = [];
 
     // selected time in range picker
-    fieldData.push({
-      name: "rentang_waktu",
-      value: [
-        moment(selectedDateRange.start_date),
-        moment(selectedDateRange.end_date),
-      ],
-      // value: [moment().subtract(1, "months"), moment()],
-    });
+   if (selectedDateRange.start_date && selectedDateRange.end_date) {
+  fieldData.push({
+    name: "rentang_waktu",
+    value: [
+      moment(selectedDateRange.start_date),
+      moment(selectedDateRange.end_date),
+    ],
+  });
+}
 
     // default selected staff
     if (exportAsAdmin) {
@@ -655,6 +659,24 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
     findCompany();
   }, []);
 
+  const handleClose = () => {  
+   form.resetFields();
+
+  setSelectedStaff([]);
+  setSelectedCompanyId(undefined);
+  setSelectedFormAktivitasId(undefined);
+
+  setSelectedDateRange({
+    start_date: undefined,
+    end_date: undefined,
+  });
+
+ 
+
+  onClose();
+
+  }
+
   return (
     <DrawerCore
       visible={visible}
@@ -663,8 +685,10 @@ export const EksporAbsensiDrawer: FC<IEksporAbsensiDrawer> = ({
       iconButtonText={<DownloadOutlined />}
       onClick={() => form.submit()}
       buttonCancelText={"Cancel"}
+      disabled={loadingExport}
+      loading={loadingExport}
       onButtonCancelClicked={onClose}
-      onClose={onClose}
+      onClose={handleClose}
     >
       <div className="">
         {exportActivity && (

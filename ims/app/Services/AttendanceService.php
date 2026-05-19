@@ -565,23 +565,41 @@ class AttendanceService{
         $access = $this->globalService->checkRoute($route_name);
         if($access["success"] === false) return $access;
 
+
         try{
-            $users_attendances = AttendanceUser::select('attendance_users.id', 'user_id', 'check_in', 'check_out',
-                'long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 
-                'check_in_list.geo_location as geo_loc_check_in', 'check_out_list.geo_location as geo_loc_check_out', 
-                'is_wfo', 'is_late', 'checked_out_by_system',
-                'range_status_check_in','range_status_check_out')
-            ->join('long_lat_lists AS check_in_list', function ($join) {
+            $users_attendances = AttendanceUser::selectRaw("
+                DISTINCT ON (attendance_users.id)
+                attendance_users.id,
+                user_id,
+                check_in,
+                check_out,
+                long_check_in,
+                lat_check_in,
+                long_check_out,
+                lat_check_out,
+                check_in_list.geo_location as geo_loc_check_in,
+                check_out_list.geo_location as geo_loc_check_out,
+                is_wfo,
+                is_late,
+                checked_out_by_system,
+                range_status_check_in,
+                range_status_check_out
+            ")
+            ->leftJoin('long_lat_lists AS check_in_list', function ($join) {
                 $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
             })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
                 $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
             })->whereHas('user', function($q){
                 $q->where('role', 1);
-            })->with('user:id,name')->whereDate('check_in', '=', date("Y-m-d"))->get();
+            })->with('user:id,name')->whereDate('check_in', '=', date("Y-m-d"))// 🔥 VERY IMPORTANT
+            ->groupBy('attendance_users.id') // 🔥 KEY FIX
+            ->orderBy('attendance_users.id')
+            ->get();
             foreach($users_attendances as $user_attendance){
                 $user_attendance->geo_loc_check_in = json_decode($user_attendance->geo_loc_check_in);
                 $user_attendance->geo_loc_check_out = json_decode($user_attendance->geo_loc_check_out);
             }
+            
             $attendance_user_ids = $users_attendances->pluck('user_id')->unique()->values();
             $absent_users = User::select('id','name', 'position')->with('attendanceForms:id,name', 'profileImage')->where('role', 1)->whereNotIn('id', $attendance_user_ids)->whereNull('deleted_at')->where('is_enabled', true)->get();
             $data = (object)[
@@ -592,6 +610,7 @@ class AttendanceService{
             ];
             return ["success" => true, "message" => "Berhasil Mengambil Data Attendances", "data" => $data, "status" => 200];
         } catch(Exception $err){
+            \Log::error("Error getAttendancesUsers: ".$err);
             return ["success" => false, "message" => $err, "status" => 400];
         }
     }
@@ -824,6 +843,84 @@ class AttendanceService{
         return $this->getAttendancesUsersPaginateFunc($request, $admin = false);
     }
 
+    public function baseAttendanceQuery()
+    {
+        return AttendanceUser::selectRaw("
+            attendance_users.id,
+            user_id,
+            check_in,
+            check_out,
+            long_check_in,
+            lat_check_in,
+            long_check_out,
+            lat_check_out,
+            check_in_list.geo_location as geo_loc_check_in,
+            check_out_list.geo_location as geo_loc_check_out,
+            is_wfo,
+            is_late,
+            checked_out_by_system,
+            range_status_check_in,
+            range_status_check_out
+        ")
+        ->leftJoin('long_lat_lists AS check_in_list', function ($join) {
+            $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')
+                ->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
+        })
+        ->leftJoin('long_lat_lists AS check_out_list', function ($join) {
+            $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')
+                ->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
+        })
+        ->whereHas('user', function($q){
+            $q->where('role', 1);
+        })
+        ->with('user:id,name')
+        ->groupBy('attendance_users.id') // still your dedupe logic
+        ->orderBy('check_in', 'desc')
+        ->orderBy('check_in_list.geo_location', 'desc')
+        ->orderBy('check_out_list.geo_location', 'desc');
+
+
+    }
+
+
+    public static function baseStaticAttendanceQuery()
+    {
+        return AttendanceUser::selectRaw("
+            attendance_users.id,
+            user_id,
+            check_in,
+            check_out,
+            long_check_in,
+            lat_check_in,
+            long_check_out,
+            lat_check_out,
+            check_in_list.geo_location as geo_loc_check_in,
+            check_out_list.geo_location as geo_loc_check_out,
+            is_wfo,
+            is_late,
+            checked_out_by_system,
+            range_status_check_in,
+            range_status_check_out
+        ")
+        ->leftJoin('long_lat_lists AS check_in_list', function ($join) {
+            $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')
+                ->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
+        })
+        ->leftJoin('long_lat_lists AS check_out_list', function ($join) {
+            $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')
+                ->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
+        })
+        ->whereHas('user', function($q){
+            $q->where('role', 1);
+        })
+        ->with('user:id,name')
+        ->groupBy('attendance_users.id') // still your dedupe logic
+        ->orderBy('check_in', 'desc')
+        ->orderBy('check_in_list.geo_location', 'desc')
+        ->orderBy('check_out_list.geo_location', 'desc');
+
+
+    }
     public function getAttendancesUser($request, $route_name)
     {
         $access = $this->globalService->checkRoute($route_name);
@@ -840,19 +937,10 @@ class AttendanceService{
             if($rows < 1) $rows = 10;
 
             // $user_attendances = AttendanceUser::where('user_id', $login_id)->whereDate('check_in', '>', date("Y-m-d", strtotime("-1 months")))->orderBy('check_in', 'asc')->get();
-            $user_attendances = AttendanceUser::with(['evidence:link,description,fileable_id,fileable_type', 'attendanceCode'])
-                ->select('attendance_users.id', 'user_id', 
-                'attendance_code_id', 'check_in', 'check_out',
-                'long_check_in', 'lat_check_in', 'long_check_out', 'lat_check_out', 
-                'check_in_list.geo_location as geo_loc_check_in', 
-                'check_out_list.geo_location as geo_loc_check_out', 
-                'is_wfo', 'is_late', 'checked_out_by_system', 'range_status_check_in', 'range_status_check_out')
-            ->join('long_lat_lists AS check_in_list', function ($join) {
-                $join->on('attendance_users.long_check_in', '=', 'check_in_list.longitude')->on('attendance_users.lat_check_in', '=', 'check_in_list.latitude');
-            })->leftJoin('long_lat_lists AS check_out_list', function ($join) {
-                $join->on('attendance_users.long_check_out', '=', 'check_out_list.longitude')->on('attendance_users.lat_check_out', '=', 'check_out_list.latitude');
-            })->where('user_id', $login_id)
-            ->whereDate('check_in', '>', date("Y-m-d", strtotime("-1 months")));
+            $user_attendances = $this->baseAttendanceQuery()
+            ->whereDate('check_in', '>', date("Y-m-d", strtotime("-1 months")))
+            ->where('user_id', $login_id);
+
 
             if($is_all){
                 $user_attendances = $user_attendances->orderBy('check_in', 'desc')->get();
@@ -1108,33 +1196,7 @@ class AttendanceService{
 
     private function getAttendanceDetail($attendance_id)
     {
-        $attendance = AttendanceUser::with(['evidence:link,description,fileable_id,fileable_type','attendanceCode'])
-            ->select(
-                'attendance_users.id',
-                'user_id',
-                'attendance_code_id',
-                'check_in',
-                'check_out',
-                'long_check_in',
-                'lat_check_in',
-                'long_check_out',
-                'lat_check_out',
-                'check_in_list.geo_location as geo_loc_check_in',
-                'check_out_list.geo_location as geo_loc_check_out',
-                'is_wfo',
-                'is_late',
-                'checked_out_by_system',
-                'range_status_check_in',
-                'range_status_check_out'
-            )
-            ->join('long_lat_lists AS check_in_list', function ($join) {
-                $join->on('attendance_users.long_check_in','=','check_in_list.longitude')
-                    ->on('attendance_users.lat_check_in','=','check_in_list.latitude');
-            })
-            ->leftJoin('long_lat_lists AS check_out_list', function ($join) {
-                $join->on('attendance_users.long_check_out','=','check_out_list.longitude')
-                    ->on('attendance_users.lat_check_out','=','check_out_list.latitude');
-            })
+        $attendance = $this->baseAttendanceQuery()
             ->where('attendance_users.id',$attendance_id)
             ->first();
 
@@ -1164,10 +1226,12 @@ class AttendanceService{
             // }
             if(!$lat) return ["success" => false, "message" => "Lat belum diisi", "status" => 400];
             if(!$long) return ["success" => false, "message" => "Long belum diisi", "status" => 400];
-            $user_attendance = AttendanceUser::where('user_id', $login_id)->orderBy('check_in', 'desc')->first();
-            
+            $user_attendance = AttendanceUser::where('user_id', $login_id)
+                ->orderBy('check_in', 'desc')->first();
+
             $current_timestamp = date('Y-m-d H:i:s');
             if(!$user_attendance || $user_attendance->check_out) {
+
                 $is_late = $this->check_is_late($current_timestamp, $login_id);
                 $user_attendance = new AttendanceUser;
                 $user_attendance->user_id = $login_id;
@@ -1210,15 +1274,19 @@ class AttendanceService{
                 // }
                 return ["success" => true, "message" => "Berhasil Check In", "status" => 200, "data" => $user_attendance_db];
             } else {
+
                 $file = $request->file('evidence');
                 if($mobile) {
                     $file = $this->base64ToFile($request->get('evidence'));
                 }
-                $today_attendance_activities = AttendanceActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
-                $today_attendance_task = AttendanceTaskActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
-                if(!count($today_attendance_activities) && !count($today_attendance_task)) return ["success" => false, "message" => "Tidak Bisa Melakukan Check Out Saat Aktivitas Belum Terisi" , "status" => 400];
-                $user_attendance->check_out = $current_timestamp;
 
+                $today_attendance_activities = AttendanceActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
+
+                $today_attendance_task = AttendanceTaskActivity::where('user_id', $login_id)->whereDate('updated_at', '=', date("Y-m-d"))->get();
+
+                if(!count($today_attendance_activities) && !count($today_attendance_task)) return ["success" => false, "message" => "Tidak Bisa Melakukan Check Out Saat Aktivitas Belum Terisi" , "status" => 400];
+
+                $user_attendance->check_out = $current_timestamp;
                 $user_attendance = $this->setRangeRadius($user_attendance, $lat, $long, $company_id, false)['user_attendance'];
 
                 $user_attendance->save();
@@ -2399,11 +2467,15 @@ class AttendanceService{
                 ->where('date', $date)
                 ->first();
 
+            $attendance_activities = AttendanceActivity::with(['attendanceForm:id,name,details', 'chargeCode'])->where('user_id', $user_id)->whereDate('updated_at', '=', $date)->get();
+
+
             return [
                 'success' => true,
                 'data' => [
                     'attendance' => $attendance,
                     'schedule' => $schedule,
+                    'activities' => $attendance_activities,
                     'shift' => $schedule ? $schedule->shift : null
                 ],
                 'status' => 200

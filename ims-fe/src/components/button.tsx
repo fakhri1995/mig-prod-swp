@@ -157,30 +157,36 @@ const ButtonSys = ({
 
   let buttonElement = null;
   switch (type) {
-    case "primary":
-      buttonElement = (
-        <button
-          disabled={disabled || loading}
-          form={form}
-          onClick={onClick}
-          type={buttonType}
-          className={primaryButtonClassName}
-        >
-          {loading ? (
-            <Spin
-              indicator={
-                <LoadingOutlined
-                  style={{ fontSize: 12, fontWeight: "bold", color: "white" }}
-                  spin
-                />
-              }
-            />
-          ) : (
-            children
-          )}
-        </button>
-      );
-      break;
+case "primary":
+  buttonElement = (
+    <button
+      disabled={disabled || loading}
+      form={form}
+      onClick={onClick}
+      type={buttonType}
+      className={primaryButtonClassName}
+    >
+      <>
+        {loading && (
+          <Spin
+            indicator={
+              <LoadingOutlined
+                style={{
+                  fontSize: 12,
+                  fontWeight: "bold",
+                  color: "white",
+                  marginRight: 8,
+                }}
+                spin
+              />
+            }
+          />
+        )}
+        {children}
+      </>
+    </button>
+  );
+  break;
 
     case "default":
       buttonElement = (

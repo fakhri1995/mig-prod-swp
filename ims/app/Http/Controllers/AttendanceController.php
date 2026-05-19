@@ -565,6 +565,15 @@ class AttendanceController extends Controller
                 ]
             ]);
 
+            // return response()->json([
+            //     'success' => true,
+            //     'data' => [
+            //         'distance' => 0,
+            //         'status' => 'IN_RANGE',
+            //         'company_radius' => 10
+            //     ]
+            // ]);
+
         } catch (\Exception $e) {
 
             return response()->json([
